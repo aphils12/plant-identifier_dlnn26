@@ -1,10 +1,4 @@
-tensorflow>=2.15
-numpy
-pandas
-matplotlib
-scikit-learn
-pillow
-# Python 3.12
+# Ambiente local (Python 3.12). No Colab usa-se requirements-colab.txt.
 tensorflow==2.21.0
 keras==3.15.1
 numpy==2.5.5

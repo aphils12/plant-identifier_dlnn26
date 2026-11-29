@@ -1,0 +1,4 @@
+# Só o que o Colab não traz (por agora, nada: o Colab já tem tudo o que o treino usa).
+# NÃO instalar aqui tensorflow nem keras: reinstalá-los por cima dos do Colab
+# pode partir o suporte da GPU. As versões do Colab são registadas por
+# src.colab.check_gpu() no início de cada notebook.

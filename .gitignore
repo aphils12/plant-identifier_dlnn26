@@ -1,14 +1,29 @@
-# Dados: grandes demais para o git (só fica o README com as instruções)
+# Dados: grandes demais para o git. Só ficam o README e as pastas vazias.
 data/*
 !data/README.md
+!data/raw/
+!data/processed/
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
 
-# Modelos treinados e checkpoints
-models/
+# Modelos treinados, checkpoints e logs de treino
+models/*
+!models/.gitkeep
 checkpoints/
+logs/
 *.keras
 *.h5
-*.weights.h5
-logs/
+*.pt
+*.pth
+*.ckpt
+runs/
+wandb/
+
+# Arquivos (o dataset e o ZIP de entrega não vão para o git)
+*.zip
+*.rar
 
 # Python
 __pycache__/
@@ -16,45 +31,15 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Ambientes virtuais
-.venv*
+.venv*/
 venv/
 env/
-
-# Sistema e editores
-.DS_Store
-.vscode/
-.idea/
 
 # Credenciais (ex.: kaggle.json)
 kaggle.json
 .env
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.ipynb_checkpoints/
 
-# Dados e modelos (pesados, não versionar)
-data/raw/*
-data/processed/*
-!data/**/.gitkeep
-models/*
-!models/.gitkeep
-*.pt
-*.pth
-*.ckpt
-*.h5
-*.keras
-*.zip
-*.rar
-
-# Logs de treino
-runs/
-wandb/
-lightning_logs/
-
-# SO / editores
+# Sistema e editores
 .DS_Store
 Thumbs.db
 .vscode/
