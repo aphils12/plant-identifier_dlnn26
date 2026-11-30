@@ -140,13 +140,25 @@ Tudo o resto é igual à aula: 150 × 150, Conv 32-64-128-128 com MaxPooling, Fl
 | `baseline_cnn`: 5 convoluções, sem Dense(512), RMSprop 1e-3, augmentation leve | 180 | 1,23 M | 33 | 0,713 | 0,662 | 0,947 | 0,39 |
 | `class_cnn_noreg`: igual à aula, sem augmentation nem Dropout | 150 | 3,46 M | 20 (melhor: 10) | 0,548 | 0,486 | 0,884 | 0,39 |
 | `class_cnn` com `ReduceLROnPlateau` (corrida de 30/11) | 150 | 3,46 M | 45 | 0,560 | 0,505 | 0,885 | 0,26 |
-| `class_cnn`: igual à aula, learning rate fixo | 150 | 3,46 M | | | | | |
+| `class_cnn`: igual à aula, learning rate fixo | 150 | 3,46 M | 58 | 0,634 | 0,579 | 0,912 | 0,29 |
 
 Na `baseline_cnn`, 32,6% dos erros são com a outra espécie do mesmo género, cerca de 6 vezes mais do que o acaso daria (1 em 19, ou seja, 5,3%). As espécies com pior F1 são *Cucurbita maxima* (0,32), *Calendula arvensis* (0,39), *Petrosedum rupestre* (0,40) e *Cucurbita pepo* (0,41). Acerta 81% das fotos de flor e 54% das de folha. O learning rate de 1e-3 era alto: a validação oscilou nas primeiras 15 épocas, e o `ReduceLROnPlateau` baixou-o cinco vezes.
 
 Sem augmentation nem Dropout (`class_cnn_noreg`), a rede sobreajusta como no exemplo da aula: a accuracy de treino chega a 95% e a de validação fica nos 54%, e a perda de validação volta a subir a partir da época 10 (`results/figures/class_cnn_noreg_*.png`).
 
 Com augmentation e Dropout (`class_cnn`), o sobreajuste desaparece: as curvas de treino e validação ficam juntas. Mas, com o `ReduceLROnPlateau`, o learning rate desceu de 1e-4 para 7,8e-7 e a rede parou nos 56%, ainda a aprender (`results/figures/class_cnn_reducelr_*.png`). Como na aula, as corridas `class_cnn` passam a usar o learning rate fixo de 1e-4 e o `EarlyStopping` com paciência de 15, porque com augmentation a rede precisa de mais épocas.
+
+Com o learning rate fixo, o `class_cnn` chegou a 0,634 de accuracy e 0,579 de macro-F1, e as curvas de treino e validação continuam juntas (63% e 62%): não sobreajusta, mas ainda está a aprender quando o `EarlyStopping` para, porque a validação oscila muito. As três corridas mostram o compromisso entre sobreajuste e subajuste:
+
+| Corrida | Regularização | Treino / validação | Macro-F1 | Diagnóstico |
+|---|---|---|---|---|
+| `class_cnn_noreg` | Nenhuma | 95% / 54% | 0,486 | Sobreajuste |
+| `class_cnn` | Forte (a da aula) e learning rate 1e-4 | 63% / 63% | 0,579 | Subajuste: aprende devagar |
+| `baseline_cnn` | Leve e learning rate 1e-3 | 78% / 71% | 0,662 | O melhor equilíbrio |
+
+A regularização da aula foi pensada para 2 000 imagens de cães e gatos. Com 20 000 imagens, há menos risco de sobreajuste, e uma augmentation mais leve com um learning rate maior dá melhor resultado. A `class_cnn_noreg` não precisa de ser repetida sem o `ReduceLROnPlateau`: a melhor época foi a 10, antes de o learning rate ter sido reduzido.
+
+**Proposta:** a `baseline_cnn` fica como a CNN de raiz de referência para comparar com os modelos pré-treinados da fase 3.
 
 ### D2.1 Divisão treino / validação / teste
 - **No código:** split oficial, filtrado às 20 espécies (a opção sugerida). Verificado em `src/data.py`: nenhuma imagem e nenhuma observação (`PN_observation_id`) aparece em dois splits. O teste só se usa uma vez, no fim.
