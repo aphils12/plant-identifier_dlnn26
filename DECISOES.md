@@ -92,6 +92,23 @@ Para acrescentar uma decisão, copiar o modelo:
 | Fundos (tarefa 1.6) | Verificar com Grad-CAM, na fase 4, se a rede olha para a planta ou para o fundo | Numa amostra de 100 fotos de treino (5 por espécie), o fundo domina em 33 e há várias plantas em 13. O fundo domina mais nas fotos de flor (39%) do que nas de folha (26%), e no par *Petrosedum* (7 de 10). Possíveis atalhos: 7 de 10 *Tradescantia* em vaso ou dentro de casa, e os 3 frutos de *Cucurbita* fotografados dentro de casa (`01_exploration`, `results/tables/background_check.csv`) |
 | Avaliação | Teste completo e teste só com fotógrafos novos | 10,6% das fotografias de teste são de pessoas que também têm fotografias da mesma espécie no treino (até 23,4% em *Cucurbita maxima*) |
 
+### Fuga de dados (leakage)
+
+Verificado em `src/data.py` e em `notebooks/01a_metadata_exploration.ipynb` (secção 6, "Data leakage").
+
+| Verificação | Resultado |
+|---|---|
+| A mesma imagem em dois splits | 0 |
+| A mesma observação (a mesma planta, no mesmo momento) em dois splits | 0. Cada observação tem uma só imagem. |
+| Estatísticas calculadas com todos os dados | Não há: os píxeis só são divididos por 255. |
+| Augmentation fora do treino | Não: as camadas `Random*` só atuam no treino. |
+| Teste usado durante o desenvolvimento | Não. A verificação dos fundos também usou só fotos de treino. |
+| Fotos de alguém que fotografou a mesma espécie no treino | 11,2% na validação e 10,6% no teste. É uma fuga parcial: pode ser a mesma planta ou o mesmo sítio noutro dia, com a mesma câmara. |
+
+- **Decisão:** não há leakage estrito. Para a fuga parcial, o teste é avaliado em todas as fotos e só nas fotos de fotógrafos novos, e a diferença entra na análise de erros.
+- **Validação:** é usada pelos callbacks e para comparar modelos, por isso os seus números servem só para escolher o modelo (a "fuga de informação" da aula da W3). O resultado final é o do teste, medido uma vez.
+- **Escolha das espécies:** a regra usa o número de fotos da validação e do teste, mas não o seu conteúdo nem o desempenho de nenhum modelo, por isso não é leakage.
+
 ### D1.4 Métrica principal
 - **Proposta:** macro-F1, com top-1 e top-5 accuracy; tempo de inferência e número de parâmetros como métricas secundárias.
 - **Porquê:** a validação e o teste não são equilibrados (de 111 a 766 fotografias de teste por espécie), e a accuracy seria dominada pelas espécies com mais fotografias. A macro-F1 dá o mesmo peso a cada espécie. A top-5 mede a utilidade real, porque as aplicações mostram uma lista de espécies prováveis.
