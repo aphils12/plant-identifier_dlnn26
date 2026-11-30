@@ -207,3 +207,11 @@ Preparação para a defesa oral: cada pergunta provável e o sítio onde a respo
 | 20 | Qual é a baseline de senso comum? | 5% de accuracy e 25% de top-5 ao acaso; a CNN de raiz chega a 71% e 95%. | D1.4; `02_baseline_cnn`, "Results on validation" |
 | 21 | O que é que os metadados não mostram? | O conteúdo das imagens: o fundo domina em 33 de 100 fotos. | `01a`, Summary; `01_exploration`; "Fundos" |
 | 22 | A mensagem principal da exploração? | Cauda longa e etiquetas sobrepostas → regra objetiva, 20 espécies em pares, treino equilibrado, teste sem leakage estrito, macro-F1. | `01a`, Summary |
+| 23 | Reduzir para 150 px não deita fora o detalhe? | Sim, por velocidade, como na aula; a comparação 150 vs. 224 mede quanto custa. | `01_exploration`, Image sizes; D2.4 |
+| 24 | Tornar quadradas fotos 3:4 não as deforma? | Ligeiramente, mas da mesma forma em todos os splits; cortar podia cortar a planta. | `01_exploration`, Image sizes |
+| 25 | E as etiquetas de órgão erradas? | O modelo não usa o órgão; só entra na comparação flor vs. folha, com milhares de fotos. | `01_exploration`, Some examples |
+| 26 | 100 fotos à vista não é pouco e subjetivo? | É uma amostra para detetar riscos, com critério fixado antes; o Grad-CAM confirma. | `01_exploration`, Backgrounds |
+| 27 | Porquê só fotos de treino na verificação dos fundos? | O teste só se olha uma vez, no fim, para nenhuma decisão depender dele. | `01_exploration`, Backgrounds |
+| 28 | Porque são as espécies raras as mais difíceis? | Não é o treino (equilibrado); hipóteses: mais variadas, pares parecidos, órgãos misturados, F1 mais instável. | `01_exploration`, Summary |
+| 29 | A *C. maxima* tem mais fotos do mesmo fotógrafo e é a pior. Contradição? | Não: é uma influência entre várias; o teste com fotógrafos novos vai mostrar. | `01_exploration`, Summary |
+| 30 | Como provariam o atalho dos vasos? | Grad-CAM nas *Tradescantia* e accuracy com e sem vaso. | `01_exploration`, Backgrounds; fase 4 |
