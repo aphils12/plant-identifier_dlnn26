@@ -1,0 +1,9 @@
+# 1. Task definition
+
+**Problem.** Identifying a plant in the field requires botanical knowledge that most people do not have. Apps such as Pl@ntNet do it from a photograph, and the observations they collect support biodiversity monitoring. This project builds a classifier of this kind for a restricted set of species.
+
+**Input and output.** The input is a photograph taken in the field, by people with no botanical training, of a flower, leaf, fruit, bark or the whole plant. The output is the predicted species and the five most likely ones, as in real apps, where the user compares the suggestions with the plant. It is an image classification task with 20 classes.
+
+**Data.** We use Pl@ntNet-300K (Garcin et al., 2021, version 2): 306,087 photographs of 1,000 species, with the official split into training, validation and test sets. Our subset has 34,378 photographs: 19,885 for training (at most 1,000 per species), 7,243 for validation and 7,250 for testing.
+
+**Scope.** The 1,000 species would be too broad a scope: they take up 41.8 GB, and the median species has only 28 photographs. We chose the species with a rule: in each genus with at least two species that have 100 or more photographs in both validation and test, we keep the two with the most training photographs. The minimum of 100 makes the per-species F1 reliable, and the rule gives 10 pairs from the same genus, 20 species, which take up 4.7 GB and fit in the free tier of Google Colab. The scope is not too narrow either. The species in each pair look alike (for example, *Papaver rhoeas* and *Papaver somniferum*), which makes this a fine-grained classification task. The photographs are varied: in a sample of 100, the background takes up most of the image in 33. Validation and test keep the imbalance of the original dataset, from 111 to 766 test photographs per species. The pairs also let us measure how many errors occur between species of the same genus.
