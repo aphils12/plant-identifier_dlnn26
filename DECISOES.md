@@ -187,7 +187,7 @@ A regularização da aula foi pensada para 2 000 imagens de cães e gatos. Com 2
 
 ### Entrega e defesa (verificado no Moodle a 30/11)
 - **Entrega:** no Turnitin, atividade **"Second Epoch Exam - Deliverables"** (secção General). Fecha a **19/12/2026 às 00:00**, ou seja, no fim do dia 18/12. O zip leva o **relatório em PDF**, o código-fonte e o link do dataset.
-- **Duas atividades Turnitin:** há também uma "Second Epoch - Project" na semana de 14 a 20/12, que parece vir do ano anterior (começa em 2025). Confirmar com o professor qual usar; a da secção General parece a atual.
+- **Duas atividades Turnitin:** há também uma "Second Epoch - Project" na semana de 14 a 20/12, que parece vir do ano anterior (começa em 2025). A da secção General parece a atual. O grupo decidiu confirmar perto da entrega (cerca de 15/12), porque o professor ainda pode rever as atividades. Por segurança, o zip leva o relatório em PDF, o código e o link do dataset, o que cumpre as duas.
 - **Defesa oral:** **4 de janeiro de 2027, a partir das 18:00, no Microsoft Teams** (anúncio de 25/11). O horário de cada grupo sai até ao fim de dezembro. Não há informação sobre a duração nem o formato.
 - **Grupos:** finais desde 9/11 (`EDSA_Groups_DLNN.xlsx`), sem alterações possíveis.
 - O Moodle não diz nada sobre a língua, as páginas ou os anexos: essas regras vêm só do enunciado.
