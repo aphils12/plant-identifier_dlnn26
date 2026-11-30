@@ -121,10 +121,12 @@ Tudo o resto é igual à aula: 150 × 150, Conv 32-64-128-128 com MaxPooling, Fl
 | Modelo | Resolução | Parâmetros | Épocas | Accuracy | Macro-F1 | Top-5 | ms por imagem |
 |---|---|---|---|---|---|---|---|
 | `baseline_cnn`: 5 convoluções, sem Dense(512), RMSprop 1e-3, augmentation leve | 180 | 1,23 M | 33 | 0,713 | 0,662 | 0,947 | 0,39 |
-| `class_cnn_noreg`: igual à aula, sem augmentation nem Dropout | 150 | 3,46 M | | | | | |
+| `class_cnn_noreg`: igual à aula, sem augmentation nem Dropout | 150 | 3,46 M | 20 (melhor: 10) | 0,548 | 0,486 | 0,884 | 0,39 |
 | `class_cnn`: igual à aula | 150 | 3,46 M | | | | | |
 
 Na `baseline_cnn`, 32,6% dos erros são com a outra espécie do mesmo género, cerca de 6 vezes mais do que o acaso daria (1 em 19, ou seja, 5,3%). As espécies com pior F1 são *Cucurbita maxima* (0,32), *Calendula arvensis* (0,39), *Petrosedum rupestre* (0,40) e *Cucurbita pepo* (0,41). Acerta 81% das fotos de flor e 54% das de folha. O learning rate de 1e-3 era alto: a validação oscilou nas primeiras 15 épocas, e o `ReduceLROnPlateau` baixou-o cinco vezes.
+
+Sem augmentation nem Dropout (`class_cnn_noreg`), a rede sobreajusta como no exemplo da aula: a accuracy de treino chega a 95% e a de validação fica nos 54%, e a perda de validação volta a subir a partir da época 10 (`results/figures/class_cnn_noreg_*.png`).
 
 ### D2.1 Divisão treino / validação / teste
 - **No código:** split oficial, filtrado às 20 espécies (a opção sugerida). Verificado em `src/data.py`: nenhuma imagem e nenhuma observação (`PN_observation_id`) aparece em dois splits. O teste só se usa uma vez, no fim.
