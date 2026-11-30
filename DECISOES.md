@@ -111,7 +111,7 @@ Verificado em `src/data.py` e em `notebooks/01a_metadata_exploration.ipynb` (sec
 
 ### D1.4 Métrica principal
 - **Proposta:** macro-F1, com top-1 e top-5 accuracy; tempo de inferência e número de parâmetros como métricas secundárias.
-- **Porquê:** a validação e o teste não são equilibrados (de 111 a 766 fotografias de teste por espécie), e a accuracy seria dominada pelas espécies com mais fotografias. A macro-F1 dá o mesmo peso a cada espécie. A top-5 mede a utilidade real, porque as aplicações mostram uma lista de espécies prováveis.
+- **Porquê:** a validação e o teste não são equilibrados (de 111 a 766 fotografias de teste por espécie), e a accuracy seria dominada pelas espécies com mais fotografias. A macro-F1 dá o mesmo peso a cada espécie. A top-5 mede a utilidade real, porque as aplicações mostram uma lista de espécies prováveis. **Baseline de senso comum** (fluxo de trabalho da aula da W3): com 20 classes, escolher ao acaso dá 5% de accuracy e 25% de top-5. Qualquer modelo tem de ficar bem acima disto para mostrar que aprendeu.
 - **No código:** `notebooks/02_baseline_cnn.ipynb` calcula a macro-F1, a accuracy, a top-5, a matriz de confusão e o tempo de inferência, e regista o número de parâmetros.
 - **Estado:** por fechar.
 
@@ -176,3 +176,34 @@ A regularização da aula foi pensada para 2 000 imagens de cães e gatos. Com 2
 - **Proposta:** 150 × 150 nas CNN de raiz, como na aula; 224 × 224 nos modelos pré-treinados, a entrada nativa da VGG16 e a usada no `GRAD_CAM.py` da aula; no modelo final, comparar 150 com 224 para mostrar o compromisso entre accuracy e eficiência.
 - **No código:** 150 × 150 no `02_baseline_cnn`. O `IMG_SIZE = 224` do `src/config.py` fica para os modelos pré-treinados.
 - **Estado:** por fechar.
+
+---
+
+## Perguntas da defesa: onde está cada justificação
+
+Preparação para a defesa oral: cada pergunta provável e o sítio onde a resposta está justificada. `01a` é o `notebooks/01a_metadata_exploration.ipynb`, e "Conclusions" são as células de conclusões de cada secção.
+
+| # | Pergunta | Resposta curta | Onde |
+|---|---|---|---|
+| 1 | Porquê o split oficial, e não 70/15/15? | Compara com os resultados publicados e já evita o leakage entre observações. Com 10%, cada espécie tem ≥ 111 fotos de teste. | `01a`, secção 1 |
+| 2 | O que é a cauda longa? | Os 20% de espécies com mais fotos têm 89,3% das fotos; a mediana é de 28. | `01a`, secção 2 |
+| 3 | 20 espécies não torna o problema fácil? | As 1 000 não cabem (41,8 GB, muitas com < 100 fotos). Os pares do mesmo género tornam-no difícil: 32,6% dos erros são com a espécie irmã. | `01a`, secções 2 e 5; D1.5; resultados da fase 2 |
+| 4 | Porque se mantém a casca, com tão poucas fotos? | O critério é ser uma parte real da planta, não o número de fotos. | `01a`, secção 3 |
+| 5 | O que é uma observação? | Uma planta fotografada por alguém num momento. Nenhuma aparece em dois splits. | `01a`, secções 1 e 6 (Data leakage) |
+| 6 | Porque se excluem as classes `spp.`? | São só um género e sobrepõem-se às espécies verdadeiras. | `01a`, secção 4.1 |
+| 7 | Porque se excluem os nomes repetidos? | Mesmo nome, classes diferentes: os erros entre elas não seriam reais. | `01a`, secção 4.1 |
+| 8 | Porque é um problema o mesmo fotógrafo? | Mesma planta, sítio ou câmara: o teste fica otimista. São 10,6% no nosso teste. | `01a`, secções 4.2 e 6; "Fuga de dados" |
+| 9 | Há fotógrafos dominantes? | No dataset, em 95 espécies; nas nossas 20, nenhum (máximo de 2%). | `01a`, secções 4.3 e 6 |
+| 10 | As licenças têm implicações? | Uso académico permitido; é obrigatório citar o dataset. | `01a`, secção 4.4 |
+| 11 | Como chegaram às 20 espécies? | Regra em 4 passos, sem escolhas à mão; reproduz o `selection.csv`. | `01a`, secção 5; `src/data.py`; D1.5 |
+| 12 | Porquê o mínimo de 100 fotos? | 50 → 19 pares mas F1 pouco fiável; 200 → 7 pares. | `01a`, secção 5; D1.5 |
+| 13 | Porquê pares do mesmo género? | Medem os erros entre espécies parecidas: 32,6% contra 5,3% ao acaso. | `01a`, secção 5; resultados da fase 2 |
+| 14 | O limite de 1 000 fotos deita dados fora? | Sim, de propósito: sem ele, 6 117 contra 885 fotos; com ele, 1,13 vezes. | `01a`, secção 6 |
+| 15 | Porquê a macro-F1 e não a accuracy? | O teste tem de 111 a 766 fotos por espécie; a macro-F1 dá o mesmo peso a todas. | `01a`, secção 6; D1.4 |
+| 16 | O que é o órgão como atalho? | *T. zebrina* tem 95% de fotos de folha; a rede acerta 81% em flor e 54% em folha. | `01a`, secção 6; resultados da fase 2 |
+| 17 | Há leakage? | Não estrito; há a fuga parcial do mesmo fotógrafo, tratada no teste. | `01a`, Data leakage; "Fuga de dados" |
+| 18 | Porque não reportam o valor da validação? | A validação foi usada para escolher o modelo; o resultado final é o do teste. | `01a`, Data leakage; "Fuga de dados" |
+| 19 | A regra das espécies olha para o teste? | Só para o número de fotos, não para o conteúdo nem para resultados. | `01a`, secção 5; "Fuga de dados" |
+| 20 | Qual é a baseline de senso comum? | 5% de accuracy e 25% de top-5 ao acaso; a CNN de raiz chega a 71% e 95%. | D1.4; `02_baseline_cnn`, "Results on validation" |
+| 21 | O que é que os metadados não mostram? | O conteúdo das imagens: o fundo domina em 33 de 100 fotos. | `01a`, Summary; `01_exploration`; "Fundos" |
+| 22 | A mensagem principal da exploração? | Cauda longa e etiquetas sobrepostas → regra objetiva, 20 espécies em pares, treino equilibrado, teste sem leakage estrito, macro-F1. | `01a`, Summary |
