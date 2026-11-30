@@ -95,25 +95,50 @@ Para acrescentar uma decisão, copiar o modelo:
 ### D1.4 Métrica principal
 - **Proposta:** macro-F1, com top-1 e top-5 accuracy; tempo de inferência e número de parâmetros como métricas secundárias.
 - **Porquê:** a validação e o teste não são equilibrados (de 111 a 766 fotografias de teste por espécie), e a accuracy seria dominada pelas espécies com mais fotografias. A macro-F1 dá o mesmo peso a cada espécie. A top-5 mede a utilidade real, porque as aplicações mostram uma lista de espécies prováveis.
-- **No código:** `notebooks/02_baseline_cnn.ipynb` já calcula a macro-F1, a accuracy e a matriz de confusão, e regista o número de parâmetros. **Falta a top-5 e o tempo de inferência.**
+- **No código:** `notebooks/02_baseline_cnn.ipynb` calcula a macro-F1, a accuracy, a top-5, a matriz de confusão e o tempo de inferência, e regista o número de parâmetros.
 - **Estado:** por fechar.
 
 ## Fase 2 · Pipeline e baseline
 
 As quatro decisões estão por fechar no roadmap. Para cada uma, indica-se o que o código faz neste momento.
 
+### Alinhamento com as aulas (CNN, slides 92 a 108)
+
+A baseline segue o exemplo de cães e gatos da aula. As diferenças que ficam têm justificação:
+
+| Aula | Projeto | Porquê |
+|---|---|---|
+| `ImageDataGenerator` e `fit_generator` | `tf.data` e camadas `Random*` dentro do modelo | O `ImageDataGenerator` já não existe no Keras 3. Os próprios slides dizem para usar `fit` em vez de `fit_generator`. As camadas fazem as mesmas transformações e só atuam no treino. |
+| `shear_range=0.2` | Sem shear | No `ImageDataGenerator` o valor está em graus: 0,2° não tem efeito visível. |
+| Saída `Dense(1, sigmoid)` e `binary_crossentropy` | `Dense(20, softmax)` e `sparse_categorical_crossentropy` | 20 classes em vez de 2, e as etiquetas são inteiros de 0 a 19. |
+| 30 a 100 épocas fixas | Até 100 épocas, com `EarlyStopping`, `ModelCheckpoint` e `ReduceLROnPlateau` | Os callbacks da aula da W3: evita treinar duas vezes para descobrir o número de épocas. |
+| Pastas `train/validation/test` por classe | Lista `data/selection.csv` com o caminho de cada imagem | Permite filtrar por órgão e manter o split oficial sem copiar imagens. |
+
+Tudo o resto é igual à aula: 150 × 150, Conv 32-64-128-128 com MaxPooling, Flatten, Dropout(0,5), Dense(512), RMSprop com learning rate 1e-4, rotação de 40°, deslocamentos e zoom de 0,2, e flip horizontal.
+
+### Resultados na validação
+
+| Modelo | Resolução | Parâmetros | Épocas | Accuracy | Macro-F1 | Top-5 | ms por imagem |
+|---|---|---|---|---|---|---|---|
+| `baseline_cnn`: 5 convoluções, sem Dense(512), RMSprop 1e-3, augmentation leve | 180 | 1,23 M | 33 | 0,713 | 0,662 | 0,947 | 0,39 |
+| `class_cnn_noreg`: igual à aula, sem augmentation nem Dropout | 150 | 3,46 M | | | | | |
+| `class_cnn`: igual à aula | 150 | 3,46 M | | | | | |
+
+Na `baseline_cnn`, 32,6% dos erros são com a outra espécie do mesmo género, cerca de 6 vezes mais do que o acaso daria (1 em 19, ou seja, 5,3%). As espécies com pior F1 são *Cucurbita maxima* (0,32), *Calendula arvensis* (0,39), *Petrosedum rupestre* (0,40) e *Cucurbita pepo* (0,41). Acerta 81% das fotos de flor e 54% das de folha. O learning rate de 1e-3 era alto: a validação oscilou nas primeiras 15 épocas, e o `ReduceLROnPlateau` baixou-o cinco vezes.
+
 ### D2.1 Divisão treino / validação / teste
 - **No código:** split oficial, filtrado às 20 espécies (a opção sugerida). Verificado em `src/data.py`: nenhuma imagem e nenhuma observação (`PN_observation_id`) aparece em dois splits. O teste só se usa uma vez, no fim.
 - **Estado:** por fechar.
 
 ### D2.2 Data augmentation
-- **No código:** flip horizontal, rotação de 0,1 e zoom de 0,2, em camadas Keras, só no treino (a opção sugerida, sem o contraste).
+- **No código:** as transformações da aula (rotação de 40°, deslocamentos e zoom de 0,2, flip horizontal), em camadas Keras, só no treino. Para mostrar o efeito, a mesma rede é treinada também sem augmentation (`regularize = False`), como na aula.
 - **Estado:** por fechar.
 
 ### D2.3 Baseline
-- **No código:** CNN de raiz com 5 camadas convolucionais, como o exemplo de cães e gatos das aulas. O roadmap sugere 2 a 3 blocos.
+- **No código:** a CNN da aula, com 4 blocos convolucionais e Dense(512). O roadmap sugeria 2 a 3 blocos, mas seguir a rede da aula permite comparar com o que foi dado e justificar cada camada.
 - **Estado:** por fechar.
 
 ### D2.4 Resolução das imagens
-- **No código:** 180 × 180 no `02_baseline_cnn`, mas `IMG_SIZE = 224` no `src/config.py`. O roadmap sugere 224 × 224, a entrada nativa dos modelos pré-treinados.
-- **Estado:** por fechar. É preciso escolher um valor e usá-lo nos dois sítios.
+- **Proposta:** 150 × 150 nas CNN de raiz, como na aula; 224 × 224 nos modelos pré-treinados, a entrada nativa da VGG16 e a usada no `GRAD_CAM.py` da aula; no modelo final, comparar 150 com 224 para mostrar o compromisso entre accuracy e eficiência.
+- **No código:** 150 × 150 no `02_baseline_cnn`. O `IMG_SIZE = 224` do `src/config.py` fica para os modelos pré-treinados.
+- **Estado:** por fechar.
