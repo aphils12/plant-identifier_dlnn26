@@ -177,6 +177,15 @@ A regularização da aula foi pensada para 2 000 imagens de cães e gatos. Com 2
 - **No código:** 150 × 150 no `02_baseline_cnn`. O `IMG_SIZE = 224` do `src/config.py` fica para os modelos pré-treinados.
 - **Estado:** por fechar.
 
+
+## Fase 5 · Relatório e entrega
+
+### Língua do relatório
+- **Decisão:** inglês.
+- **Porquê:** o enunciado e as aulas estão em inglês, e um dos critérios de avaliação é *"quality of the report and language adequacy"*. Os notebooks e o código já estão em inglês.
+- **Regras do enunciado:** no máximo 5 páginas (Arial 11). Os anexos **não são considerados**, por isso tudo o que conta tem de caber nas 5 páginas. Não é preciso explicar o que é uma CNN. Entrega a 18/12 no Moodle: código, link do dataset e relatório, num só zip com o número do grupo.
+- **No relatório:** `report/01_task_definition.md` (rascunho da 1.1, em inglês).
+- **Estado:** fechada a 30/11.
 ---
 
 ## Perguntas da defesa: onde está cada justificação
