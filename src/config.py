@@ -67,7 +67,10 @@ LOGS_DIR = PERSIST_DIR / "logs"
 FIGURES_DIR = PERSIST_DIR / "results" / "figures"
 TABLES_DIR = PERSIST_DIR / "results" / "tables"
 
-# --- Treino -----------------------------------------------------------------
+# Colab: shared Drive folder and unzipped images (see data/README.md)
+DRIVE_DIR = Path("/content/drive/MyDrive/plantnet_dlnn26")
+COLAB_DATA = Path("/content/plantnet20")
+
 SEED = 42
 IMG_SIZE = 224
 BATCH_SIZE = 32

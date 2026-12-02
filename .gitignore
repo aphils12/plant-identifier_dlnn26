@@ -1,12 +1,7 @@
 # Dados: grandes demais para o git. Só ficam o README e as pastas vazias.
 data/*
 !data/README.md
-!data/raw/
-!data/processed/
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+!data/selection.csv
 
 # Modelos treinados, checkpoints e logs de treino
 models/*

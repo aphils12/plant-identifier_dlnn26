@@ -23,16 +23,16 @@ Os dados **não** ficam no repositório. As instruções de download estão em [
 
 ## Decisões (22/11/2026)
 
-Tomadas depois de rever os metadados do dataset. A exploração completa está no [Explorador Pl@ntNet-300K](https://claude.ai/artifact/9nGUrwgrk4SbpkEgSeS6nr).
+Tomadas depois de rever os metadados do dataset. A exploração completa está no [Explorador Pl@ntNet-300K](https://claude.ai/artifact/9nGUrwgrk4SbpkEgSeS6nr). As alternativas e a justificação de cada decisão estão em [`DECISOES.md`](DECISOES.md).
 
 | Tema | Decisão | Porquê, segundo os dados |
 |---|---|---|
-| Espécies | **20 espécies em 10 pares do mesmo género** (ver tabela abaixo) | Há pares difíceis e pares fáceis, o que mostra se a rede erra sobretudo entre espécies parecidas |
+| Espécies | **20 espécies em 10 pares do mesmo género** (ver tabela abaixo). Critério: as 2 espécies com mais fotos de treino em cada género com pelo menos 2 espécies que tenham ≥ 100 fotos na validação e no teste (`src/data.py`) | Há pares difíceis e pares fáceis, o que mostra se a rede erra sobretudo entre espécies parecidas. Com ≥ 100 fotos, a F1 por espécie é fiável |
 | Limpeza | Excluir as classes `spp.` e os nomes repetidos, e também os géneros que têm uma classe `spp.` | *Lavandula spp.* e *Pelargonium spp.* sobrepõem-se às outras espécies desses géneros |
-| Treino | **Até 1 000 fotos por espécie** | Equilibra o treino (~20 000 fotos). Só *Cucurbita maxima* fica abaixo (~890) |
+| Treino | **Até 1 000 fotos por espécie** | Equilibra o treino (~20 000 fotos). Só *Cucurbita maxima* fica abaixo (885) |
 | Métrica | **Macro-F1**, com accuracy e matriz de confusão | O teste não é equilibrado: tem de 111 a 766 fotos por espécie |
 | Órgãos | Treinar com flor, folha, fruto, planta inteira e casca (excluir `other`, `branch`, `scan` e `none`). Na análise de erros, comparar só **flor vs. folha** | No teste há 4 643 fotos de flor, 2 350 de folha, 144 de fruto, 77 de planta inteira e 36 de casca. O órgão também está ligado à espécie (96% das fotos de *T. zebrina* são de folha) |
-| Avaliação | Avaliar no **teste completo** e num **teste só com fotógrafos novos** | 23% das fotos de teste são de pessoas que também têm fotos da mesma espécie no treino (até 36% em *Cirsium arvense*) |
+| Avaliação | Avaliar no **teste completo** e num **teste só com fotógrafos novos** | 10,6% das fotos de teste são de pessoas que também têm fotos da mesma espécie no treino usado (até 23,4% em *Cucurbita maxima*) |
 | Split | Usar o split oficial sem alterações. O teste só é usado uma vez | Permite comparar com os resultados publicados |
 | Download | Só as pastas das 20 espécies (~10 GB), extraídas do zip remoto | O Zenodo aceita downloads parciais (testado a 22/11) |
 | Extensão | Deteção de espécies desconhecidas, opcional e só no fim | Só se o modelo base estiver pronto até ~11/12 |
