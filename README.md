@@ -69,8 +69,9 @@ plant-identifier_dlnn26/
 ├── data/              # dados descarregados (fora do git; ver data/README.md)
 ├── notebooks/         # notebooks de exploração e de treino (Colab)
 ├── src/               # código partilhado
-│   ├── config.py      #   caminhos e hiperparâmetros
-│   ├── data.py        #   carregamento, filtragem e data augmentation
+│   ├── config.py      #   caminhos (locais ou no Drive) e hiperparâmetros
+│   ├── colab.py       #   setup() de uma sessão do Colab
+│   ├── data.py        #   selection.csv e pipeline tf.data
 │   ├── models.py      #   arquiteturas
 │   ├── train.py       #   treino e callbacks
 │   └── evaluate.py    #   métricas e matriz de confusão
@@ -79,7 +80,8 @@ plant-identifier_dlnn26/
 │   ├── figures/       # gráficos para o relatório
 │   └── tables/        # tabelas para o relatório
 ├── report/            # relatório (máx. 5 páginas, Arial 11)
-├── requirements.txt   # dependências (TensorFlow/Keras, Python 3.12)
+├── requirements.txt   # dependências locais (TensorFlow/Keras, Python 3.12)
+├── requirements-colab.txt # só o que falta no Colab
 └── README.md
 ```
 
@@ -114,21 +116,33 @@ O PowerShell pode bloquear a ativação do ambiente. Nesse caso, correr uma vez 
 
 ### No Google Colab (treinar)
 
-1. Abrir o notebook a partir do GitHub (`File > Open notebook > GitHub`).
-2. Escolher uma GPU (`Runtime > Change runtime type > T4 GPU`).
-3. Correr esta célula no início do notebook:
+O código fica no GitHub, os ficheiros pesados ficam no Drive e o Colab só executa.
 
-   ```python
-   from google.colab import drive
-   drive.mount("/content/drive")
+| O quê | Onde |
+|---|---|
+| Código (`src/`, notebooks) | GitHub |
+| Subconjunto de dados (`plantnet20_v1.zip`, 4,7 GB, e `selection.csv`) | Drive: [`plantnet_dlnn26/`](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG) |
+| Checkpoints, modelos, logs, figuras | Drive: `plantnet_dlnn26/` (`checkpoints/`, `models/`, `logs/`, `results/`) |
+| Imagens durante o treino | Disco local da sessão (`/content/plantnet20`), copiadas do zip no início |
 
-   !git clone https://github.com/aphils12/plant-identifier_dlnn26.git
-   %cd plant-identifier_dlnn26
-   !pip install -q -r requirements.txt
-   ```
+Os dados já estão na pasta do Drive (`plantnet20_v1.zip` e `selection.csv`). A pasta está partilhada com os 5 como editor e o espaço conta na quota de quem a criou.
 
-4. Se o `pip` mudar versões que já vinham instaladas no Colab, reiniciar a sessão (`Runtime > Restart session`) e continuar.
-5. Descarregar os dados para o Google Drive, seguindo [`data/README.md`](data/README.md). Só é preciso fazer isto uma vez.
+**Uma vez por pessoa**
+
+1. Abrir a [pasta do grupo](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG), clicar no nome dela › *Organizar* › *Adicionar atalho* › "O meu Drive". O código encontra a pasta pelo ID (`DRIVE_FOLDER_ID` em [`src/config.py`](src/config.py)). Quem a criou não precisa de atalho.
+
+**Em cada experiência**
+
+2. Abrir [`notebooks/modelo_treino.ipynb`](notebooks/modelo_treino.ipynb) no Colab (`File > Open notebook > GitHub`) e guardar uma cópia com o nome `notebooks/<tarefa>_<nome>.ipynb` (`File > Save a copy in GitHub`). Cada pessoa trabalha só nos seus notebooks.
+3. `Runtime > Change runtime type > T4 GPU` e correr as células por ordem. A primeira célula monta o Drive, clona ou atualiza o repositório e instala o [`requirements-colab.txt`](requirements-colab.txt). A segunda chama `src.colab.setup()`, que verifica a GPU, fixa as seeds, copia e descompacta os dados no disco local (~2–4 min, uma vez por sessão) e liga a mixed precision.
+4. Se a sessão cair, voltar a correr o notebook com o **mesmo** `RUN_NAME`: o `BackupAndRestore` continua da última época. Para uma experiência nova, usar um `RUN_NAME` novo.
+
+Regras:
+
+- **Não instalar `tensorflow` nem `keras` no Colab** (nem o `requirements.txt` completo): usam-se as versões do Colab, que já trazem suporte para a GPU. As versões usadas ficam impressas no início de cada notebook.
+- Mudanças ao `src/` fazem-se no computador, com commit e push. No Colab, voltar a correr a primeira célula (`git pull`) e depois `Runtime > Restart session`.
+- As figuras e tabelas finais para o relatório passam de `plantnet_dlnn26/results/` no Drive para `results/` no repositório.
+- Se a quota de GPU do Colab acabar: Kaggle Notebooks (~30 h de GPU por semana), carregando o mesmo `plantnet20.zip` como dataset privado.
 
 ## Entrega
 
