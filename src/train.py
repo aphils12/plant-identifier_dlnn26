@@ -1,17 +1,17 @@
-"""Ciclo de treino: callbacks comuns, com tudo gravado no Drive quando se corre no Colab."""
+"""Training loop: shared callbacks, with everything saved to Drive when running on Colab."""
 import keras
 
 from src import config
 
 
 def make_callbacks(run_name, monitor="val_loss", mode="min", patience=5, reduce_lr=True):
-    """Callbacks partilhados por todas as experiências.
+    """Callbacks shared by all experiments.
 
-    - BackupAndRestore: se a sessão do Colab cair, voltar a correr o mesmo
-      `model.fit` com o mesmo `run_name` continua da última época completa.
-    - ModelCheckpoint: guarda o melhor modelo (pela validação) em models/<run>.keras.
-    - CSVLogger: métricas por época em logs/<run>.csv (append, para sobreviver a retomas).
-    - EarlyStopping e ReduceLROnPlateau.
+    - BackupAndRestore: if the Colab session drops, running the same
+      `model.fit` again with the same `run_name` resumes from the last complete epoch.
+    - ModelCheckpoint: saves the best model (by validation) to models/<run>.keras.
+    - CSVLogger: per-epoch metrics in logs/<run>.csv (append, so it survives resumes).
+    - EarlyStopping and ReduceLROnPlateau.
     """
     for d in (config.CHECKPOINTS_DIR, config.MODELS_DIR, config.LOGS_DIR):
         d.mkdir(parents=True, exist_ok=True)

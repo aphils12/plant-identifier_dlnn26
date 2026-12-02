@@ -1,6 +1,6 @@
-"""Preparação de uma sessão do Google Colab para treinar.
+"""Prepares a Google Colab session for training.
 
-Uso, logo a seguir à célula que monta o Drive e clona o repositório:
+Usage, right after the cell that mounts Drive and clones the repository:
 
     from src.colab import setup
     setup()
@@ -15,7 +15,7 @@ from src import config
 
 
 def check_gpu():
-    """Mostra a GPU e as versões. Avisa se a sessão não tem GPU."""
+    """Shows the GPU and the versions. Warns if the session has no GPU."""
     import tensorflow as tf
     import keras
 
@@ -29,36 +29,36 @@ def check_gpu():
             name = gpus[0].name
         print(f"GPU: {name}")
     else:
-        print("AVISO: sessão sem GPU. Runtime > Change runtime type > T4 GPU, e voltar a correr.")
+        print("WARNING: session without GPU. Runtime > Change runtime type > T4 GPU, and run again.")
     return bool(gpus)
 
 
 def copy_data(force=False):
-    """Copia o plantnet20_v1.zip (4,7 GB) do Drive para o disco local e descompacta-o.
+    """Copies plantnet20_v1.zip (4.7 GB) from Drive to the local disk and unzips it.
 
-    Ler milhares de imagens soltas do Drive é muito lento; do disco local da
-    sessão é rápido. Só copia uma vez por sessão (marca com um ficheiro .complete).
+    Reading thousands of loose images from Drive is very slow; from the session's
+    local disk it is fast. Copies only once per session (marked with a .complete file).
     """
     done = config.DATA_ROOT / ".complete"
     if done.exists() and not force:
-        print(f"Dados já em {config.IMAGES_DIR}")
+        print(f"Data already in {config.IMAGES_DIR}")
         return config.IMAGES_DIR
     if not config.DATA_ZIP.exists():
         raise FileNotFoundError(
-            f"Não encontrei {config.DATA_ZIP}.\n"
-            "Confirma que tens o atalho da pasta partilhada do grupo em 'O meu Drive':\n"
+            f"Could not find {config.DATA_ZIP}.\n"
+            "Check that you have a shortcut to the group's shared folder in 'My Drive':\n"
             f"https://drive.google.com/drive/folders/{config.DRIVE_FOLDER_ID}")
     t = time.time()
     config.DATA_ROOT.mkdir(parents=True, exist_ok=True)
     local_zip = config.DATA_ROOT.parent / config.DATA_ZIP.name
-    print(f"A copiar {config.DATA_ZIP.name} do Drive (~2-4 min)...")
+    print(f"Copying {config.DATA_ZIP.name} from Drive (~2-4 min)...")
     shutil.copy(config.DATA_ZIP, local_zip)
     with zipfile.ZipFile(local_zip) as zf:
         zf.extractall(config.DATA_ROOT)
     local_zip.unlink()
     n = sum(1 for _ in config.IMAGES_DIR.rglob("*.jpg"))
     done.write_text(str(n))
-    print(f"{n} imagens em {config.IMAGES_DIR} ({time.time() - t:.0f} s)")
+    print(f"{n} images in {config.IMAGES_DIR} ({time.time() - t:.0f} s)")
     return config.IMAGES_DIR
 
 
@@ -68,17 +68,17 @@ def set_seeds(seed=None):
 
 
 def setup(data=True, mixed_precision=True, seed=None):
-    """GPU, seeds, pastas no Drive, dados no disco local e (opcional) mixed precision.
+    """GPU, seeds, Drive folders, data on the local disk and (optionally) mixed precision.
 
-    mixed_precision=True treina em float16 na T4 (perto do dobro da velocidade).
-    A última camada do modelo deve então ter dtype="float32".
+    mixed_precision=True trains in float16 on the T4 (close to twice as fast).
+    The model's last layer must then have dtype="float32".
     """
     if config.IN_COLAB and not config.DRIVE_DIR.exists():
         raise FileNotFoundError(
-            f"{config.DRIVE_DIR} não existe. Monta o Drive (drive.mount) e adiciona um atalho "
-            "da pasta partilhada do grupo a 'O meu Drive':\n"
+            f"{config.DRIVE_DIR} does not exist. Mount Drive (drive.mount) and add a shortcut "
+            "to the group's shared folder in 'My Drive':\n"
             f"https://drive.google.com/drive/folders/{config.DRIVE_FOLDER_ID}")
-    print(f"Pasta do grupo no Drive: {config.DRIVE_DIR}")
+    print(f"Group folder on Drive: {config.DRIVE_DIR}")
     gpu = check_gpu()
     set_seeds(seed)
     for d in (config.MODELS_DIR, config.CHECKPOINTS_DIR, config.LOGS_DIR,
@@ -90,4 +90,4 @@ def setup(data=True, mixed_precision=True, seed=None):
         print("Mixed precision: mixed_float16")
     if data:
         copy_data()
-    print(f"Resultados e checkpoints em {config.PERSIST_DIR}")
+    print(f"Results and checkpoints in {config.PERSIST_DIR}")

@@ -1,233 +1,233 @@
-# Registo de decisões
+# Decision log
 
-Uma entrada por decisão, com o código do [roadmap](https://claude.ai/artifact/GZKvb4BC4n3HCWbRpXnCjW) (D0.1, D1.5, …). Serve de base ao relatório e à defesa oral: cada pessoa tem de saber explicar o porquê de cada escolha.
+One entry per decision, with its code from the [roadmap](https://claude.ai/artifact/GZKvb4BC4n3HCWbRpXnCjW) (D0.1, D1.5, …). It is the basis for the report and the oral defense: every member must be able to explain the reason behind each choice.
 
-Para acrescentar uma decisão, copiar o modelo:
+To add a decision, copy the template:
 
 ```markdown
-### Dx.y Título
-- **Decisão:** o que foi escolhido.
-- **Alternativas:** o que ficou de fora.
-- **Porquê:** os argumentos, com números sempre que possível.
-- **No código:** ficheiro ou notebook onde a decisão está aplicada.
-- **Estado:** fechada a dd/mm, ou por fechar.
+### Dx.y Title
+- **Decision:** what was chosen.
+- **Alternatives:** what was left out.
+- **Why:** the arguments, with numbers whenever possible.
+- **In the code:** file or notebook where the decision is applied.
+- **Status:** closed on dd/mm, or open.
 ```
 
 ---
 
-## Fase 0 · Arranque e organização
+## Phase 0 · Kick-off and organization
 
-### D0.1 Onde vive o código
-- **Decisão:** GitHub + Google Colab.
-- **Alternativas:** pasta partilhada no Drive ou OneDrive; Kaggle Notebooks.
-- **Porquê:** o histórico de commits mostra o contributo de cada pessoa, o que conta porque a nota é individual. O Colab abre os notebooks diretamente do GitHub.
-- **Estado:** fechada a 22/11.
+### D0.1 Where the code lives
+- **Decision:** GitHub + Google Colab.
+- **Alternatives:** a shared Drive or OneDrive folder; Kaggle Notebooks.
+- **Why:** the commit history shows each member's contribution, which matters because grades are individual. Colab opens notebooks directly from GitHub.
+- **Status:** closed on 22/11.
 
 ### D0.2 Framework
-- **Decisão:** TensorFlow 2 / Keras.
-- **Alternativas:** PyTorch.
-- **Porquê:** é a framework das aulas e dos labs (callbacks, CNN, Grad-CAM), por isso reaproveitamos o material da cadeira.
-- **Estado:** fechada a 22/11.
+- **Decision:** TensorFlow 2 / Keras.
+- **Alternatives:** PyTorch.
+- **Why:** it is the framework of the classes and labs (callbacks, CNN, Grad-CAM), so we reuse the course material.
+- **Status:** closed on 22/11.
 
-### D0.3 Onde treinar
-- **Decisão:** Google Colab (GPU T4), com os dados num zip no Drive partilhado.
-- **Alternativas:** Kaggle Notebooks; computadores pessoais.
-- **Porquê:** GPU gratuita. As imagens são copiadas do zip para o disco do Colab no início de cada sessão, porque o Drive é muito lento a ler milhares de ficheiros pequenos. Todos usam a mesma versão do runtime (2026.10), para os resultados serem comparáveis.
-- **No código:** primeira célula de cada notebook; `src/config.py`.
-- **Estado:** fechada a 29/11.
+### D0.3 Where to train
+- **Decision:** Google Colab (T4 GPU), with the data in a zip on the shared Drive.
+- **Alternatives:** Kaggle Notebooks; personal computers.
+- **Why:** free GPU. The images are copied from the zip to the Colab disk at the start of each session, because Drive is very slow at reading thousands of small files. Everyone uses the same runtime version (2026.10), so results are comparable.
+- **In the code:** first cell of each notebook; `src/config.py`.
+- **Status:** closed on 29/11.
 
-### D0.4 Ritmo de trabalho
-- **Decisão:** reunião semanal de 30 minutos online, mais chat.
-- **Estado:** fechada a 22/11.
+### D0.4 Work rhythm
+- **Decision:** a weekly 30-minute online meeting, plus chat.
+- **Status:** closed on 22/11.
 
-## Fase 1 · Âmbito, dados e métricas
+## Phase 1 · Scope, data and metrics
 
-### D1.1 e D1.2 Tarefa e problema
-- **Decisão:** classificação de imagens. Input: fotografia de uma planta. Output: a espécie e as 5 mais prováveis.
-- **Alternativas:** séries temporais, texto, regressão tabular.
-- **Porquê:** problema real (identificação no terreno por não especialistas, monitorização da biodiversidade) que usa o que foi dado nas aulas: CNN, transfer learning e Grad-CAM.
-- **No código:** `report/01_definicao_tarefa.md`.
-- **Estado:** fechada a 22/11.
+### D1.1 and D1.2 Task and problem
+- **Decision:** image classification. Input: a photograph of a plant. Output: the species and the 5 most likely ones.
+- **Alternatives:** time series, text, tabular regression.
+- **Why:** a real problem (field identification by non-experts, biodiversity monitoring) that uses what was taught in class: CNNs, transfer learning and Grad-CAM.
+- **In the code:** `report/01_task_definition.md`.
+- **Status:** closed on 22/11.
 
-### D1.3 e D1.6 Origem dos dados e dataset
-- **Decisão:** Pl@ntNet-300K v2 (Zenodo, registo 10419064), em bruto.
-- **Alternativas:** dataset pré-processado do Kaggle; Oxford 102 Flowers; exportação própria do iNaturalist ou GBIF.
-- **Porquê:** um dataset pré-processado obrigaria a comparar com soluções existentes. O Oxford Flowers está muito estudado e tem resultados perto do máximo. O Pl@ntNet-300K tem fotografias reais de utilizadores, o split oficial, metadados por imagem (órgão, autor, observação) e resultados publicados para comparar.
-- **No código:** `notebooks/00_download_data.ipynb` (download só das 20 espécies, a partir do zip remoto de 41,8 GB).
-- **Estado:** fechadas a 22/11 e 29/11.
+### D1.3 and D1.6 Data source and dataset
+- **Decision:** Pl@ntNet-300K v2 (Zenodo, record 10419064), raw.
+- **Alternatives:** a preprocessed Kaggle dataset; Oxford 102 Flowers; our own iNaturalist or GBIF export.
+- **Why:** a preprocessed dataset would force a comparison with existing solutions. Oxford Flowers is heavily studied and has results close to the ceiling. Pl@ntNet-300K has real user photographs, the official split, per-image metadata (organ, author, observation) and published results to compare with.
+- **In the code:** `notebooks/00_download_data.ipynb` (downloads only the 20 species, from the 41.8 GB remote zip).
+- **Status:** closed on 22/11 and 29/11.
 
-### D1.5 Âmbito: quantas e que espécies
-- **Decisão:** 20 espécies em 10 pares do mesmo género.
-- **Alternativas:** 30 a 50 espécies, mantendo o desequilíbrio (a opção sugerida no roadmap); espécies de um contexto concreto; as 1 000 espécies.
-- **Porquê:**
-  1. **Avaliação fiável:** cada espécie precisa de pelo menos 100 fotografias na validação e no teste, para a F1 por espécie e a matriz de confusão serem fiáveis.
-  2. **Treino suficiente:** cada espécie precisa de perto de 1 000 fotografias de treino.
-  3. **Recursos:** tem de caber no Colab gratuito. O subconjunto ocupa 4,7 GB, contra os 41,8 GB do dataset completo.
-  4. **Análise de erros:** os pares do mesmo género permitem medir quantos erros acontecem entre espécies parecidas.
-- **Critério reproduzível:**
-  1. Excluir as classes `spp.`, os nomes repetidos e os géneros que têm uma classe `spp.`.
-  2. Contar só as fotografias de flor, folha, fruto, planta inteira e casca.
-  3. Manter as espécies com pelo menos 100 fotografias na validação e no teste. Ficam 71 espécies.
-  4. Destas, só **10 géneros têm 2 ou mais espécies**. Em cada um, escolhem-se as 2 espécies com mais fotografias de treino.
+### D1.5 Scope: how many species, and which
+- **Decision:** 20 species in 10 pairs of the same genus.
+- **Alternatives:** 30 to 50 species, keeping the imbalance (the option suggested in the roadmap); species from a specific context; all 1,000 species.
+- **Why:**
+  1. **Reliable evaluation:** each species needs at least 100 photographs in validation and in test, so the per-species F1 and the confusion matrix are reliable.
+  2. **Enough training data:** each species needs close to 1,000 training photographs.
+  3. **Resources:** it must fit in free Colab. The subset takes 4.7 GB, against 41.8 GB for the full dataset.
+  4. **Error analysis:** same-genus pairs let us measure how many errors happen between look-alike species.
+- **Reproducible rule:**
+  1. Exclude the `spp.` classes, repeated names and the genera that have a `spp.` class.
+  2. Count only flower, leaf, fruit, whole plant (habit) and bark photographs.
+  3. Keep the species with at least 100 photographs in validation and in test. This leaves 71 species.
+  4. Of these, only **10 genera have 2 or more species**. In each one, pick the 2 species with the most training photographs.
 
-  O critério dá exatamente as 20 espécies, sem escolhas à mão. Nem foi preciso fixar o número 20: é o que o critério produz.
+  The rule gives exactly the 20 species, with no hand-picking. We did not even need to fix the number 20: it is what the rule produces.
 
-  O mínimo de 100 fotos é o que controla o número de pares:
+  The 100-photo minimum is what controls the number of pairs:
 
-  | Mínimo de fotos na validação e no teste | 50 | 75 | **100** | 150 | 200 |
+  | Minimum photos in validation and test | 50 | 75 | **100** | 150 | 200 |
   |---|---|---|---|---|---|
-  | Pares | 19 | 16 | **10** | 8 | 7 |
+  | Pairs | 19 | 16 | **10** | 8 | 7 |
 
-  Com um mínimo mais baixo há mais espécies, mas a F1 por espécie fica menos fiável. Com um mínimo mais alto ficam poucas espécies para a tarefa.
-- **No código:** `src/data.py` (`select_species`). A análise completa está em `notebooks/01a_metadata_exploration.ipynb`, secção 5. `python -m src.data` reconstrói o `data/selection.csv` e confirma que é igual ao que está no repositório.
-- **Estado:** fechada a 29/11.
+  A lower minimum gives more species, but the per-species F1 becomes less reliable. A higher minimum leaves too few species for the task.
+- **In the code:** `src/data.py` (`select_species`). The full analysis is in `notebooks/01a_metadata_exploration.ipynb`, section 5. `python -m src.data` rebuilds `data/selection.csv` and confirms it matches the one in the repository.
+- **Status:** closed on 29/11.
 
-### Decisões associadas à D1.5
+### Decisions linked to D1.5
 
-| Tema | Decisão | Porquê |
+| Topic | Decision | Why |
 |---|---|---|
-| Limpeza | Excluir as classes `spp.`, os nomes repetidos e os géneros com classe `spp.` | *Lavandula spp.* e *Pelargonium spp.* sobrepõem-se às outras espécies desses géneros |
-| Treino | Até 1 000 fotografias por espécie (seed 42) | Treino quase equilibrado (19 885 fotos). Só *Cucurbita maxima* fica abaixo (885) |
-| Órgãos | Flor, folha, fruto, planta inteira e casca. Excluir `other`, `branch`, `scan` e `none` | Na análise de erros só se compara flor com folha: no teste há 4 643 fotografias de flor e 2 350 de folha, mas só 144 de fruto, 77 de planta inteira e 36 de casca |
-| Fundos (tarefa 1.6) | Verificar com Grad-CAM, na fase 4, se a rede olha para a planta ou para o fundo | Numa amostra de 100 fotos de treino (5 por espécie), o fundo domina em 33 e há várias plantas em 13. O fundo domina mais nas fotos de flor (39%) do que nas de folha (26%), e no par *Petrosedum* (7 de 10). Possíveis atalhos: 7 de 10 *Tradescantia* em vaso ou dentro de casa, e os 3 frutos de *Cucurbita* fotografados dentro de casa (`01_exploration`, `results/tables/background_check.csv`) |
-| Avaliação | Teste completo e teste só com fotógrafos novos | 10,6% das fotografias de teste são de pessoas que também têm fotografias da mesma espécie no treino (até 23,4% em *Cucurbita maxima*) |
+| Cleaning | Exclude the `spp.` classes, repeated names and the genera with a `spp.` class | *Lavandula spp.* and *Pelargonium spp.* overlap with the other species of those genera |
+| Training | Up to 1,000 photographs per species (seed 42) | Nearly balanced training set (19,885 photos). Only *Cucurbita maxima* falls below (885) |
+| Organs | Flower, leaf, fruit, whole plant and bark. Exclude `other`, `branch`, `scan` and `none` | The error analysis compares only flower with leaf: the test set has 4,643 flower and 2,350 leaf photographs, but only 144 fruit, 77 whole plant and 36 bark |
+| Backgrounds (task 1.6) | Check with Grad-CAM, in phase 4, whether the network looks at the plant or at the background | In a sample of 100 training photos (5 per species), the background dominates in 33 and there are several plants in 13. The background dominates more in flower photos (39%) than in leaf photos (26%), and in the *Petrosedum* pair (7 of 10). Possible shortcuts: 7 of 10 *Tradescantia* in a pot or indoors, and the 3 *Cucurbita* fruits photographed indoors (`01_exploration`, `results/tables/background_check.csv`) |
+| Evaluation | Full test set and a test set with new photographers only | 10.6% of the test photographs are from people who also have photographs of the same species in training (up to 23.4% for *Cucurbita maxima*) |
 
-### Fuga de dados (leakage)
+### Data leakage
 
-Verificado em `src/data.py` e em `notebooks/01a_metadata_exploration.ipynb` (secção 6, "Data leakage").
+Checked in `src/data.py` and in `notebooks/01a_metadata_exploration.ipynb` (section 6, "Data leakage").
 
-| Verificação | Resultado |
+| Check | Result |
 |---|---|
-| A mesma imagem em dois splits | 0 |
-| A mesma observação (a mesma planta, no mesmo momento) em dois splits | 0. Cada observação tem uma só imagem. |
-| Estatísticas calculadas com todos os dados | Não há: os píxeis só são divididos por 255. |
-| Augmentation fora do treino | Não: as camadas `Random*` só atuam no treino. |
-| Teste usado durante o desenvolvimento | Não. A verificação dos fundos também usou só fotos de treino. |
-| Fotos de alguém que fotografou a mesma espécie no treino | 11,2% na validação e 10,6% no teste. É uma fuga parcial: pode ser a mesma planta ou o mesmo sítio noutro dia, com a mesma câmara. |
+| The same image in two splits | 0 |
+| The same observation (the same plant, at the same moment) in two splits | 0. Each observation has a single image. |
+| Statistics computed on all the data | None: pixels are only divided by 255. |
+| Augmentation outside training | No: the `Random*` layers are only active during training. |
+| Test set used during development | No. The background check also used only training photos. |
+| Photos from someone who photographed the same species in training | 11.2% in validation and 10.6% in test. This is partial leakage: it may be the same plant or the same place on another day, with the same camera. |
 
-- **Decisão:** não há leakage estrito. Para a fuga parcial, o teste é avaliado em todas as fotos e só nas fotos de fotógrafos novos, e a diferença entra na análise de erros.
-- **Validação:** é usada pelos callbacks e para comparar modelos, por isso os seus números servem só para escolher o modelo (a "fuga de informação" da aula da W3). O resultado final é o do teste, medido uma vez.
-- **Escolha das espécies:** a regra usa o número de fotos da validação e do teste, mas não o seu conteúdo nem o desempenho de nenhum modelo, por isso não é leakage.
+- **Decision:** there is no strict leakage. For the partial leakage, the test set is evaluated on all photos and on new-photographer photos only, and the difference goes into the error analysis.
+- **Validation:** it is used by the callbacks and to compare models, so its numbers only serve to choose the model (the "information leak" from the W3 class). The final result is the test result, measured once.
+- **Species choice:** the rule uses the number of validation and test photos, but not their content nor any model's performance, so it is not leakage.
 
-### D1.4 Métrica principal
-- **Proposta:** macro-F1, com top-1 e top-5 accuracy; tempo de inferência e número de parâmetros como métricas secundárias.
-- **Porquê:** a validação e o teste não são equilibrados (de 111 a 766 fotografias de teste por espécie), e a accuracy seria dominada pelas espécies com mais fotografias. A macro-F1 dá o mesmo peso a cada espécie. A top-5 mede a utilidade real, porque as aplicações mostram uma lista de espécies prováveis. **Baseline de senso comum** (fluxo de trabalho da aula da W3): com 20 classes, escolher ao acaso dá 5% de accuracy e 25% de top-5. Qualquer modelo tem de ficar bem acima disto para mostrar que aprendeu.
-- **No código:** `notebooks/02_baseline_cnn.ipynb` calcula a macro-F1, a accuracy, a top-5, a matriz de confusão e o tempo de inferência, e regista o número de parâmetros.
-- **Estado:** por fechar.
+### D1.4 Main metric
+- **Proposal:** macro-F1, with top-1 and top-5 accuracy; inference time and parameter count as secondary metrics.
+- **Why:** validation and test are not balanced (from 111 to 766 test photographs per species), and accuracy would be dominated by the species with the most photographs. Macro-F1 gives every species the same weight. Top-5 measures real usefulness, because apps show a list of likely species. **Common-sense baseline** (workflow from the W3 class): with 20 classes, guessing at random gives 5% accuracy and 25% top-5. Any model must be well above this to show it has learned.
+- **In the code:** `notebooks/02_baseline_cnn.ipynb` computes macro-F1, accuracy, top-5, the confusion matrix and inference time, and records the parameter count.
+- **Status:** open.
 
-## Fase 2 · Pipeline e baseline
+## Phase 2 · Pipeline and baseline
 
-As quatro decisões estão por fechar no roadmap. Para cada uma, indica-se o que o código faz neste momento.
+The four decisions are still open in the roadmap. For each one, we note what the code does at the moment.
 
-### Alinhamento com as aulas (CNN, slides 92 a 108)
+### Alignment with the classes (CNN, slides 92 to 108)
 
-A baseline segue o exemplo de cães e gatos da aula. As diferenças que ficam têm justificação:
+The baseline follows the class's cats-vs-dogs example. The remaining differences are justified:
 
-| Aula | Projeto | Porquê |
+| Class | Project | Why |
 |---|---|---|
-| `ImageDataGenerator` e `fit_generator` | `tf.data` e camadas `Random*` dentro do modelo | O `ImageDataGenerator` já não existe no Keras 3. Os próprios slides dizem para usar `fit` em vez de `fit_generator`. As camadas fazem as mesmas transformações e só atuam no treino. |
-| `shear_range=0.2` | Sem shear | No `ImageDataGenerator` o valor está em graus: 0,2° não tem efeito visível. |
-| Saída `Dense(1, sigmoid)` e `binary_crossentropy` | `Dense(20, softmax)` e `sparse_categorical_crossentropy` | 20 classes em vez de 2, e as etiquetas são inteiros de 0 a 19. |
-| 30 a 100 épocas fixas | Até 100 épocas, com `EarlyStopping`, `ModelCheckpoint` e `ReduceLROnPlateau` | Os callbacks da aula da W3: evita treinar duas vezes para descobrir o número de épocas. |
-| Pastas `train/validation/test` por classe | Lista `data/selection.csv` com o caminho de cada imagem | Permite filtrar por órgão e manter o split oficial sem copiar imagens. |
+| `ImageDataGenerator` and `fit_generator` | `tf.data` and `Random*` layers inside the model | `ImageDataGenerator` no longer exists in Keras 3. The slides themselves say to use `fit` instead of `fit_generator`. The layers apply the same transformations and are only active during training. |
+| `shear_range=0.2` | No shear | In `ImageDataGenerator` the value is in degrees: 0.2° has no visible effect. |
+| `Dense(1, sigmoid)` output and `binary_crossentropy` | `Dense(20, softmax)` and `sparse_categorical_crossentropy` | 20 classes instead of 2, and the labels are integers from 0 to 19. |
+| 30 to 100 fixed epochs | Up to 100 epochs, with `EarlyStopping`, `ModelCheckpoint` and `ReduceLROnPlateau` | The callbacks from the W3 class: avoids training twice to find the number of epochs. |
+| `train/validation/test` folders per class | The `data/selection.csv` list with each image's path | Lets us filter by organ and keep the official split without copying images. |
 
-Tudo o resto é igual à aula: 150 × 150, Conv 32-64-128-128 com MaxPooling, Flatten, Dropout(0,5), Dense(512), RMSprop com learning rate 1e-4, rotação de 40°, deslocamentos e zoom de 0,2, e flip horizontal.
+Everything else is the same as in class: 150 × 150, Conv 32-64-128-128 with MaxPooling, Flatten, Dropout(0.5), Dense(512), RMSprop with learning rate 1e-4, 40° rotation, shifts and zoom of 0.2, and horizontal flip.
 
-### Resultados na validação
+### Validation results
 
-| Modelo | Resolução | Parâmetros | Épocas | Accuracy | Macro-F1 | Top-5 | ms por imagem |
+| Model | Resolution | Parameters | Epochs | Accuracy | Macro-F1 | Top-5 | ms per image |
 |---|---|---|---|---|---|---|---|
-| `baseline_cnn`: 5 convoluções, sem Dense(512), RMSprop 1e-3, augmentation leve | 180 | 1,23 M | 33 | 0,713 | 0,662 | 0,947 | 0,39 |
-| `class_cnn_noreg`: igual à aula, sem augmentation nem Dropout | 150 | 3,46 M | 20 (melhor: 10) | 0,548 | 0,486 | 0,884 | 0,39 |
-| `class_cnn` com `ReduceLROnPlateau` (corrida de 30/11) | 150 | 3,46 M | 45 | 0,560 | 0,505 | 0,885 | 0,26 |
-| `class_cnn`: igual à aula, learning rate fixo | 150 | 3,46 M | 58 | 0,634 | 0,579 | 0,912 | 0,29 |
+| `baseline_cnn`: 5 convolutions, no Dense(512), RMSprop 1e-3, light augmentation | 180 | 1.23 M | 33 | 0.713 | 0.662 | 0.947 | 0.39 |
+| `class_cnn_noreg`: same as class, without augmentation or Dropout | 150 | 3.46 M | 20 (best: 10) | 0.548 | 0.486 | 0.884 | 0.39 |
+| `class_cnn` with `ReduceLROnPlateau` (run of 30/11) | 150 | 3.46 M | 45 | 0.560 | 0.505 | 0.885 | 0.26 |
+| `class_cnn`: same as class, fixed learning rate | 150 | 3.46 M | 58 | 0.634 | 0.579 | 0.912 | 0.29 |
 
-Na `baseline_cnn`, 32,6% dos erros são com a outra espécie do mesmo género, cerca de 6 vezes mais do que o acaso daria (1 em 19, ou seja, 5,3%). As espécies com pior F1 são *Cucurbita maxima* (0,32), *Calendula arvensis* (0,39), *Petrosedum rupestre* (0,40) e *Cucurbita pepo* (0,41). Acerta 81% das fotos de flor e 54% das de folha. O learning rate de 1e-3 era alto: a validação oscilou nas primeiras 15 épocas, e o `ReduceLROnPlateau` baixou-o cinco vezes.
+For `baseline_cnn`, 32.6% of the errors are with the other species of the same genus, about 6 times what chance would give (1 in 19, i.e. 5.3%). The species with the worst F1 are *Cucurbita maxima* (0.32), *Calendula arvensis* (0.39), *Petrosedum rupestre* (0.40) and *Cucurbita pepo* (0.41). It gets 81% of flower photos right and 54% of leaf photos. The 1e-3 learning rate was high: validation oscillated during the first 15 epochs, and `ReduceLROnPlateau` lowered it five times.
 
-Sem augmentation nem Dropout (`class_cnn_noreg`), a rede sobreajusta como no exemplo da aula: a accuracy de treino chega a 95% e a de validação fica nos 54%, e a perda de validação volta a subir a partir da época 10 (`results/figures/class_cnn_noreg_*.png`).
+Without augmentation or Dropout (`class_cnn_noreg`), the network overfits as in the class example: training accuracy reaches 95% while validation stays at 54%, and the validation loss starts rising again from epoch 10 (`results/figures/class_cnn_noreg_*.png`).
 
-Com augmentation e Dropout (`class_cnn`), o sobreajuste desaparece: as curvas de treino e validação ficam juntas. Mas, com o `ReduceLROnPlateau`, o learning rate desceu de 1e-4 para 7,8e-7 e a rede parou nos 56%, ainda a aprender (`results/figures/class_cnn_reducelr_*.png`). Como na aula, as corridas `class_cnn` passam a usar o learning rate fixo de 1e-4 e o `EarlyStopping` com paciência de 15, porque com augmentation a rede precisa de mais épocas.
+With augmentation and Dropout (`class_cnn`), the overfitting disappears: the training and validation curves stay together. But with `ReduceLROnPlateau`, the learning rate dropped from 1e-4 to 7.8e-7 and the network stopped at 56%, while still learning (`results/figures/class_cnn_reducelr_*.png`). As in class, the `class_cnn` runs now use a fixed learning rate of 1e-4 and `EarlyStopping` with a patience of 15, because with augmentation the network needs more epochs.
 
-Com o learning rate fixo, o `class_cnn` chegou a 0,634 de accuracy e 0,579 de macro-F1, e as curvas de treino e validação continuam juntas (63% e 62%): não sobreajusta, mas ainda está a aprender quando o `EarlyStopping` para, porque a validação oscila muito. As três corridas mostram o compromisso entre sobreajuste e subajuste:
+With the fixed learning rate, `class_cnn` reached 0.634 accuracy and 0.579 macro-F1, and the training and validation curves still stay together (63% and 62%): it does not overfit, but it is still learning when `EarlyStopping` stops it, because validation oscillates a lot. The three runs show the trade-off between overfitting and underfitting:
 
-| Corrida | Regularização | Treino / validação | Macro-F1 | Diagnóstico |
+| Run | Regularization | Train / validation | Macro-F1 | Diagnosis |
 |---|---|---|---|---|
-| `class_cnn_noreg` | Nenhuma | 95% / 54% | 0,486 | Sobreajuste |
-| `class_cnn` | Forte (a da aula) e learning rate 1e-4 | 63% / 63% | 0,579 | Subajuste: aprende devagar |
-| `baseline_cnn` | Leve e learning rate 1e-3 | 78% / 71% | 0,662 | O melhor equilíbrio |
+| `class_cnn_noreg` | None | 95% / 54% | 0.486 | Overfitting |
+| `class_cnn` | Strong (the class's) and learning rate 1e-4 | 63% / 63% | 0.579 | Underfitting: learns slowly |
+| `baseline_cnn` | Light and learning rate 1e-3 | 78% / 71% | 0.662 | The best balance |
 
-A regularização da aula foi pensada para 2 000 imagens de cães e gatos. Com 20 000 imagens, há menos risco de sobreajuste, e uma augmentation mais leve com um learning rate maior dá melhor resultado. A `class_cnn_noreg` não precisa de ser repetida sem o `ReduceLROnPlateau`: a melhor época foi a 10, antes de o learning rate ter sido reduzido.
+The class's regularization was designed for 2,000 images of cats and dogs. With 20,000 images there is less risk of overfitting, and lighter augmentation with a larger learning rate gives better results. `class_cnn_noreg` does not need to be rerun without `ReduceLROnPlateau`: the best epoch was 10, before the learning rate was reduced.
 
-**Proposta:** a `baseline_cnn` fica como a CNN de raiz de referência para comparar com os modelos pré-treinados da fase 3.
+**Proposal:** `baseline_cnn` stays as the reference from-scratch CNN to compare with the pretrained models of phase 3.
 
-### D2.1 Divisão treino / validação / teste
-- **No código:** split oficial, filtrado às 20 espécies (a opção sugerida). Verificado em `src/data.py`: nenhuma imagem e nenhuma observação (`PN_observation_id`) aparece em dois splits. O teste só se usa uma vez, no fim.
-- **Estado:** por fechar.
+### D2.1 Train / validation / test split
+- **In the code:** official split, filtered to the 20 species (the suggested option). Checked in `src/data.py`: no image and no observation (`PN_observation_id`) appears in two splits. The test set is used only once, at the end.
+- **Status:** open.
 
 ### D2.2 Data augmentation
-- **No código:** as transformações da aula (rotação de 40°, deslocamentos e zoom de 0,2, flip horizontal), em camadas Keras, só no treino. Para mostrar o efeito, a mesma rede é treinada também sem augmentation (`regularize = False`), como na aula.
-- **Estado:** por fechar.
+- **In the code:** the class transformations (40° rotation, shifts and zoom of 0.2, horizontal flip), as Keras layers, in training only. To show the effect, the same network is also trained without augmentation (`regularize = False`), as in class.
+- **Status:** open.
 
 ### D2.3 Baseline
-- **No código:** a CNN da aula, com 4 blocos convolucionais e Dense(512). O roadmap sugeria 2 a 3 blocos, mas seguir a rede da aula permite comparar com o que foi dado e justificar cada camada.
-- **Estado:** por fechar.
+- **In the code:** the class CNN, with 4 convolutional blocks and Dense(512). The roadmap suggested 2 to 3 blocks, but following the class network lets us compare with what was taught and justify each layer.
+- **Status:** open.
 
-### D2.4 Resolução das imagens
-- **Proposta:** 150 × 150 nas CNN de raiz, como na aula; 224 × 224 nos modelos pré-treinados, a entrada nativa da VGG16 e a usada no `GRAD_CAM.py` da aula; no modelo final, comparar 150 com 224 para mostrar o compromisso entre accuracy e eficiência.
-- **No código:** 150 × 150 no `02_baseline_cnn`. O `IMG_SIZE = 224` do `src/config.py` fica para os modelos pré-treinados.
-- **Estado:** por fechar.
+### D2.4 Image resolution
+- **Proposal:** 150 × 150 for from-scratch CNNs, as in class; 224 × 224 for pretrained models, the native input of VGG16 and the one used in the class's `GRAD_CAM.py`; for the final model, compare 150 with 224 to show the trade-off between accuracy and efficiency.
+- **In the code:** 150 × 150 in `02_baseline_cnn`. `IMG_SIZE = 224` in `src/config.py` is kept for the pretrained models.
+- **Status:** open.
 
 
-## Fase 5 · Relatório e entrega
+## Phase 5 · Report and submission
 
-### Língua do relatório
-- **Decisão:** inglês.
-- **Porquê:** o enunciado e as aulas estão em inglês, e um dos critérios de avaliação é *"quality of the report and language adequacy"*. Os notebooks e o código já estão em inglês.
-- **Regras do enunciado:** no máximo 5 páginas (Arial 11). Os anexos **não são considerados**, por isso tudo o que conta tem de caber nas 5 páginas. Não é preciso explicar o que é uma CNN. Um só zip com o número do grupo (por exemplo, `GROUP 4.zip`).
+### Report language
+- **Decision:** English.
+- **Why:** the assignment and the classes are in English, and one of the grading criteria is *"quality of the report and language adequacy"*. The notebooks and the code are already in English.
+- **Assignment rules:** at most 5 pages (Arial 11). Annexes are **not considered**, so everything that counts must fit in the 5 pages. There is no need to explain what a CNN is. A single zip with the group number (for example, `GROUP 4.zip`).
 
-### Entrega e defesa (verificado no Moodle a 30/11)
-- **Entrega:** no Turnitin, atividade **"Second Epoch Exam - Deliverables"** (secção General). Fecha a **19/12/2026 às 00:00**, ou seja, no fim do dia 18/12. O zip leva o **relatório em PDF**, o código-fonte e o link do dataset.
-- **Duas atividades Turnitin:** há também uma "Second Epoch - Project" na semana de 14 a 20/12, que parece vir do ano anterior (começa em 2025). A da secção General parece a atual. O grupo decidiu confirmar perto da entrega (cerca de 15/12), porque o professor ainda pode rever as atividades. Por segurança, o zip leva o relatório em PDF, o código e o link do dataset, o que cumpre as duas.
-- **Defesa oral:** **4 de janeiro de 2027, a partir das 18:00, no Microsoft Teams** (anúncio de 25/11). O horário de cada grupo sai até ao fim de dezembro. Não há informação sobre a duração nem o formato.
-- **Grupos:** finais desde 9/11 (`EDSA_Groups_DLNN.xlsx`), sem alterações possíveis.
-- O Moodle não diz nada sobre a língua, as páginas ou os anexos: essas regras vêm só do enunciado.
-- **No relatório:** `report/01_task_definition.md` (rascunho da 1.1, em inglês).
-- **Estado:** fechada a 30/11.
+### Submission and defense (checked on Moodle on 30/11)
+- **Submission:** on Turnitin, activity **"Second Epoch Exam - Deliverables"** (General section). It closes on **19/12/2026 at 00:00**, i.e. at the end of 18/12. The zip contains the **report as a PDF**, the source code and the dataset link.
+- **Two Turnitin activities:** there is also a "Second Epoch - Project" in the week of 14 to 20/12, which seems to be left over from the previous year (it starts in 2025). The one in the General section looks like the current one. The group decided to confirm close to the deadline (around 15/12), because the professor may still revise the activities. To be safe, the zip contains the PDF report, the code and the dataset link, which satisfies both.
+- **Oral defense:** **4 January 2027, from 18:00, on Microsoft Teams** (announcement of 25/11). Each group's time slot will be published by the end of December. There is no information on the duration or format.
+- **Groups:** final since 9/11 (`EDSA_Groups_DLNN.xlsx`), no changes possible.
+- Moodle says nothing about the language, pages or annexes: those rules come only from the assignment.
+- **In the report:** `report/01_task_definition.md` (draft of 1.1, in English).
+- **Status:** closed on 30/11.
 ---
 
-## Perguntas da defesa: onde está cada justificação
+## Defense questions: where each justification is
 
-Preparação para a defesa oral: cada pergunta provável e o sítio onde a resposta está justificada. `01a` é o `notebooks/01a_metadata_exploration.ipynb`, e "Conclusions" são as células de conclusões de cada secção.
+Preparation for the oral defense: each likely question and where its answer is justified. `01a` is `notebooks/01a_metadata_exploration.ipynb`, and "Conclusions" are the conclusion cells of each section.
 
-| # | Pergunta | Resposta curta | Onde |
+| # | Question | Short answer | Where |
 |---|---|---|---|
-| 1 | Porquê o split oficial, e não 70/15/15? | Compara com os resultados publicados e já evita o leakage entre observações. Com 10%, cada espécie tem ≥ 111 fotos de teste. | `01a`, secção 1 |
-| 2 | O que é a cauda longa? | Os 20% de espécies com mais fotos têm 89,3% das fotos; a mediana é de 28. | `01a`, secção 2 |
-| 3 | 20 espécies não torna o problema fácil? | As 1 000 não cabem (41,8 GB, muitas com < 100 fotos). Os pares do mesmo género tornam-no difícil: 32,6% dos erros são com a espécie irmã. | `01a`, secções 2 e 5; D1.5; resultados da fase 2 |
-| 4 | Porque se mantém a casca, com tão poucas fotos? | O critério é ser uma parte real da planta, não o número de fotos. | `01a`, secção 3 |
-| 5 | O que é uma observação? | Uma planta fotografada por alguém num momento. Nenhuma aparece em dois splits. | `01a`, secções 1 e 6 (Data leakage) |
-| 6 | Porque se excluem as classes `spp.`? | São só um género e sobrepõem-se às espécies verdadeiras. | `01a`, secção 4.1 |
-| 7 | Porque se excluem os nomes repetidos? | Mesmo nome, classes diferentes: os erros entre elas não seriam reais. | `01a`, secção 4.1 |
-| 8 | Porque é um problema o mesmo fotógrafo? | Mesma planta, sítio ou câmara: o teste fica otimista. São 10,6% no nosso teste. | `01a`, secções 4.2 e 6; "Fuga de dados" |
-| 9 | Há fotógrafos dominantes? | No dataset, em 95 espécies; nas nossas 20, nenhum (máximo de 2%). | `01a`, secções 4.3 e 6 |
-| 10 | As licenças têm implicações? | Uso académico permitido; é obrigatório citar o dataset. | `01a`, secção 4.4 |
-| 11 | Como chegaram às 20 espécies? | Regra em 4 passos, sem escolhas à mão; reproduz o `selection.csv`. | `01a`, secção 5; `src/data.py`; D1.5 |
-| 12 | Porquê o mínimo de 100 fotos? | 50 → 19 pares mas F1 pouco fiável; 200 → 7 pares. | `01a`, secção 5; D1.5 |
-| 13 | Porquê pares do mesmo género? | Medem os erros entre espécies parecidas: 32,6% contra 5,3% ao acaso. | `01a`, secção 5; resultados da fase 2 |
-| 14 | O limite de 1 000 fotos deita dados fora? | Sim, de propósito: sem ele, 6 117 contra 885 fotos; com ele, 1,13 vezes. | `01a`, secção 6 |
-| 15 | Porquê a macro-F1 e não a accuracy? | O teste tem de 111 a 766 fotos por espécie; a macro-F1 dá o mesmo peso a todas. | `01a`, secção 6; D1.4 |
-| 16 | O que é o órgão como atalho? | *T. zebrina* tem 95% de fotos de folha; a rede acerta 81% em flor e 54% em folha. | `01a`, secção 6; resultados da fase 2 |
-| 17 | Há leakage? | Não estrito; há a fuga parcial do mesmo fotógrafo, tratada no teste. | `01a`, Data leakage; "Fuga de dados" |
-| 18 | Porque não reportam o valor da validação? | A validação foi usada para escolher o modelo; o resultado final é o do teste. | `01a`, Data leakage; "Fuga de dados" |
-| 19 | A regra das espécies olha para o teste? | Só para o número de fotos, não para o conteúdo nem para resultados. | `01a`, secção 5; "Fuga de dados" |
-| 20 | Qual é a baseline de senso comum? | 5% de accuracy e 25% de top-5 ao acaso; a CNN de raiz chega a 71% e 95%. | D1.4; `02_baseline_cnn`, "Results on validation" |
-| 21 | O que é que os metadados não mostram? | O conteúdo das imagens: o fundo domina em 33 de 100 fotos. | `01a`, Summary; `01_exploration`; "Fundos" |
-| 22 | A mensagem principal da exploração? | Cauda longa e etiquetas sobrepostas → regra objetiva, 20 espécies em pares, treino equilibrado, teste sem leakage estrito, macro-F1. | `01a`, Summary |
-| 23 | Reduzir para 150 px não deita fora o detalhe? | Sim, por velocidade, como na aula; a comparação 150 vs. 224 mede quanto custa. | `01_exploration`, Image sizes; D2.4 |
-| 24 | Tornar quadradas fotos 3:4 não as deforma? | Ligeiramente, mas da mesma forma em todos os splits; cortar podia cortar a planta. | `01_exploration`, Image sizes |
-| 25 | E as etiquetas de órgão erradas? | O modelo não usa o órgão; só entra na comparação flor vs. folha, com milhares de fotos. | `01_exploration`, Some examples |
-| 26 | 100 fotos à vista não é pouco e subjetivo? | É uma amostra para detetar riscos, com critério fixado antes; o Grad-CAM confirma. | `01_exploration`, Backgrounds |
-| 27 | Porquê só fotos de treino na verificação dos fundos? | O teste só se olha uma vez, no fim, para nenhuma decisão depender dele. | `01_exploration`, Backgrounds |
-| 28 | Porque são as espécies raras as mais difíceis? | Não é o treino (equilibrado); hipóteses: mais variadas, pares parecidos, órgãos misturados, F1 mais instável. | `01_exploration`, Summary |
-| 29 | A *C. maxima* tem mais fotos do mesmo fotógrafo e é a pior. Contradição? | Não: é uma influência entre várias; o teste com fotógrafos novos vai mostrar. | `01_exploration`, Summary |
-| 30 | Como provariam o atalho dos vasos? | Grad-CAM nas *Tradescantia* e accuracy com e sem vaso. | `01_exploration`, Backgrounds; fase 4 |
+| 1 | Why the official split, and not 70/15/15? | It allows comparison with published results and already avoids leakage between observations. With 10%, each species has ≥ 111 test photos. | `01a`, section 1 |
+| 2 | What is the long tail? | The 20% of species with the most photos have 89.3% of the photos; the median is 28. | `01a`, section 2 |
+| 3 | Don't 20 species make the problem easy? | The 1,000 don't fit (41.8 GB, many with < 100 photos). The same-genus pairs make it hard: 32.6% of errors are with the sister species. | `01a`, sections 2 and 5; D1.5; phase 2 results |
+| 4 | Why keep bark, with so few photos? | The criterion is being a real part of the plant, not the number of photos. | `01a`, section 3 |
+| 5 | What is an observation? | One plant photographed by someone at one moment. None appears in two splits. | `01a`, sections 1 and 6 (Data leakage) |
+| 6 | Why exclude the `spp.` classes? | They are only a genus and overlap with the true species. | `01a`, section 4.1 |
+| 7 | Why exclude repeated names? | Same name, different classes: errors between them would not be real. | `01a`, section 4.1 |
+| 8 | Why is the same photographer a problem? | Same plant, place or camera: the test becomes optimistic. It is 10.6% of our test set. | `01a`, sections 4.2 and 6; "Data leakage" |
+| 9 | Are there dominant photographers? | In the full dataset, in 95 species; in our 20, none (maximum of 2%). | `01a`, sections 4.3 and 6 |
+| 10 | Do the licenses have implications? | Academic use is allowed; citing the dataset is mandatory. | `01a`, section 4.4 |
+| 11 | How did you get to the 20 species? | A 4-step rule, with no hand-picking; it reproduces `selection.csv`. | `01a`, section 5; `src/data.py`; D1.5 |
+| 12 | Why a minimum of 100 photos? | 50 → 19 pairs but unreliable F1; 200 → 7 pairs. | `01a`, section 5; D1.5 |
+| 13 | Why same-genus pairs? | They measure errors between look-alike species: 32.6% against 5.3% by chance. | `01a`, section 5; phase 2 results |
+| 14 | Does the 1,000-photo cap throw data away? | Yes, on purpose: without it, 6,117 against 885 photos; with it, 1.13 times. | `01a`, section 6 |
+| 15 | Why macro-F1 and not accuracy? | The test set has 111 to 766 photos per species; macro-F1 gives them all the same weight. | `01a`, section 6; D1.4 |
+| 16 | What is the organ shortcut? | *T. zebrina* has 95% leaf photos; the network gets 81% right on flowers and 54% on leaves. | `01a`, section 6; phase 2 results |
+| 17 | Is there leakage? | Not strict; there is the partial same-photographer leak, handled in the test. | `01a`, Data leakage; "Data leakage" |
+| 18 | Why don't you report the validation score? | Validation was used to choose the model; the final result is the test result. | `01a`, Data leakage; "Data leakage" |
+| 19 | Does the species rule look at the test set? | Only at the number of photos, not at the content nor at results. | `01a`, section 5; "Data leakage" |
+| 20 | What is the common-sense baseline? | 5% accuracy and 25% top-5 at random; the from-scratch CNN reaches 71% and 95%. | D1.4; `02_baseline_cnn`, "Results on validation" |
+| 21 | What do the metadata not show? | The image content: the background dominates in 33 of 100 photos. | `01a`, Summary; `01_exploration`; "Backgrounds" |
+| 22 | The main message of the exploration? | Long tail and overlapping labels → objective rule, 20 species in pairs, balanced training, test without strict leakage, macro-F1. | `01a`, Summary |
+| 23 | Doesn't reducing to 150 px throw detail away? | Yes, for speed, as in class; the 150 vs. 224 comparison measures how much it costs. | `01_exploration`, Image sizes; D2.4 |
+| 24 | Doesn't making 3:4 photos square distort them? | Slightly, but in the same way in every split; cropping could cut off the plant. | `01_exploration`, Image sizes |
+| 25 | What about wrong organ labels? | The model does not use the organ; it only enters the flower vs. leaf comparison, with thousands of photos. | `01_exploration`, Some examples |
+| 26 | Aren't 100 photos by eye few and subjective? | It is a sample to detect risks, with criteria fixed beforehand; Grad-CAM confirms. | `01_exploration`, Backgrounds |
+| 27 | Why only training photos in the background check? | The test set is looked at only once, at the end, so no decision depends on it. | `01_exploration`, Backgrounds |
+| 28 | Why are the rare species the hardest? | Not because of training (balanced); hypotheses: more varied, look-alike pairs, mixed organs, less stable F1. | `01_exploration`, Summary |
+| 29 | *C. maxima* has more photos from the same photographer and is the worst. A contradiction? | No: it is one influence among several; the new-photographers test will show. | `01_exploration`, Summary |
+| 30 | How would you prove the pot shortcut? | Grad-CAM on the *Tradescantia* and accuracy with and without a pot. | `01_exploration`, Backgrounds; phase 4 |

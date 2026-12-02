@@ -1,1 +1,1 @@
-"""Arquiteturas: CNN baseline e modelos de transfer learning."""
+"""Architectures: baseline CNN and transfer learning models."""
