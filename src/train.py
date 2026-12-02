@@ -1,17 +1,27 @@
-"""Training loop: shared callbacks, with everything saved to Drive when running on Colab."""
+"""Training loop: shared callbacks, with everything saved to Drive when running on Colab.
+
+`make_callbacks` is the one callback helper for every new run (D2.6). The older
+`src.callbacks.get_callbacks` is kept only so the phase 2 runs in 02_baseline_cnn.ipynb
+stay reproducible.
+"""
 import keras
 
 from src import config
 
 
-def make_callbacks(run_name, monitor="val_loss", mode="min", patience=5, reduce_lr=True):
+def make_callbacks(run_name, monitor="val_loss", mode="min", patience=10, reduce_lr=True,
+                   lr_patience=3, lr_factor=0.5):
     """Callbacks shared by all experiments.
 
     - BackupAndRestore: if the Colab session drops, running the same
       `model.fit` again with the same `run_name` resumes from the last complete epoch.
     - ModelCheckpoint: saves the best model (by validation) to models/<run>.keras.
     - CSVLogger: per-epoch metrics in logs/<run>.csv (append, so it survives resumes).
-    - EarlyStopping and ReduceLROnPlateau.
+    - EarlyStopping (restore_best_weights) and, if reduce_lr, ReduceLROnPlateau.
+
+    The defaults (patience 10, ReduceLROnPlateau factor 0.5 with patience 3) are the ones
+    `baseline_cnn` was trained with, so a run that changes one thing compares cleanly with
+    it. The class CNN runs used patience=15 and reduce_lr=False (DECISIONS, phase 2).
     """
     for d in (config.CHECKPOINTS_DIR, config.MODELS_DIR, config.LOGS_DIR):
         d.mkdir(parents=True, exist_ok=True)
@@ -25,5 +35,5 @@ def make_callbacks(run_name, monitor="val_loss", mode="min", patience=5, reduce_
     ]
     if reduce_lr:
         cbs.append(keras.callbacks.ReduceLROnPlateau(monitor=monitor, mode=mode,
-                                                     factor=0.5, patience=max(1, patience // 2)))
+                                                     factor=lr_factor, patience=lr_patience))
     return cbs

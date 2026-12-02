@@ -63,17 +63,16 @@ plantnet_dlnn26/
 ## How to use it
 
 1. Add a shortcut to the shared folder in your Drive (right click > Organise > Add shortcut > My Drive).
-2. At the top of each notebook:
+2. Start from `notebooks/training_template.ipynb`. Its first two cells mount Drive, clone the repo and call `src.colab.setup()`, which finds the group folder (also through a shortcut, by its ID), copies the zip to the Colab disk and unzips it. Then:
 
 ```python
-from google.colab import drive
-drive.mount('/content/drive')
-
-!cp /content/drive/MyDrive/plantnet_dlnn26/plantnet20_v1.zip /content/
-!unzip -q -o /content/plantnet20_v1.zip -d /content/plantnet20
+from src.data import make_datasets
+ds = make_datasets(img_size=150, splits=("train", "val"))   # uint8 images, labels 0-19
+train_ds, val_ds = ds["train"], ds["val"]
+val_frame = ds.frames["val"]   # one row per validation image, same order as predict()
 ```
 
-The images are read from `/content/plantnet20` (Colab disk), not directly from Drive, because Drive is very slow with many small files.
+The images are read from `/content/plantnet20` (Colab disk), not directly from Drive, because Drive is very slow with many small files. `make_datasets` refuses the test split unless `allow_test=True`: the test set is used once, for the final model.
 
 There is no need to run `00_download_data.ipynb` again.
 

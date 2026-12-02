@@ -1,17 +1,23 @@
-"""Species selection and train/val/test lists, from the Pl@ntNet-300K metadata.
+"""Species selection, train/val/test lists and the tf.data pipeline.
 
 Run it from the repo root to rebuild and check the selection:
     python -m src.data data/raw
 (the folder must have plantnet300K_metadata.csv and species_metadata.csv from Zenodo)
+
+In a notebook, load the images with:
+    from src.data import make_datasets
+    ds = make_datasets(img_size=150, splits=("train", "val"))
 """
 import sys
 
 import pandas as pd
 
-ORGANS = ['flower', 'leaf', 'fruit', 'habit', 'bark']
+from src import config
+
+ORGANS = config.ORGANS
 MIN_EVAL = 100   # min images per species in val and in test, so per-species F1 is reliable
-TRAIN_CAP = 1000
-SEED = 42
+TRAIN_CAP = config.TRAIN_CAP
+SEED = config.SEED
 
 
 def candidate_species(meta, species, organs=ORGANS, min_eval=MIN_EVAL):
@@ -76,6 +82,78 @@ def split_counts(sel, species_ids):
     names = sel.drop_duplicates('species_id').set_index('species_id')['species']
     counts.index = [names[s] for s in species_ids]
     return counts
+
+
+# --- tf.data pipeline (moved from 02_baseline_cnn.ipynb in the R1 review, 02/12/2026) ---------
+# Same operations as the notebook that produced the phase 2 results, so runs stay comparable:
+# decode JPEG -> resize (bilinear, aspect ratio not kept) -> round to uint8 -> cache -> shuffle
+# (train only) -> batch -> prefetch. Images leave the pipeline as uint8 0-255: each model does
+# its own scaling (Rescaling(1/255) from scratch, preprocess_input for pretrained models).
+
+def load_selection(selection_csv=None, data_root=None, species_ids=None):
+    """selection.csv with two extra columns: `file` (full image path) and `label` (0-19).
+
+    The label is the position of the species in `species_ids` (config.SPECIES), so the
+    sister species of label i is i ^ 1.
+    """
+    species_ids = list(config.SPECIES if species_ids is None else species_ids)
+    sel = pd.read_csv(config.SELECTION_CSV if selection_csv is None else selection_csv)
+    root = str(config.DATA_ROOT if data_root is None else data_root)
+    sel['file'] = root + '/' + sel['path']
+    sel['label'] = sel['species_id'].map({s: i for i, s in enumerate(species_ids)})
+    return sel
+
+
+def class_names(sel, species_ids=None):
+    """Species names in label order (0-19)."""
+    species_ids = list(config.SPECIES if species_ids is None else species_ids)
+    names = sel.drop_duplicates('species_id').set_index('species_id')['species']
+    return [names[s] for s in species_ids]
+
+
+def make_datasets(img_size=config.IMG_SIZE, batch_size=config.BATCH_SIZE, splits=('train', 'val'),
+                  sel=None, seed=config.SEED, cache=True, allow_test=False):
+    """One tf.data.Dataset per split, as a dict: {'train': ..., 'val': ...}.
+
+    Only the train split is shuffled. The test split is refused unless allow_test=True:
+    it is used once, at the end, with the final model (roadmap task 3.6; DECISIONS D2.1).
+    Non-train splits keep the DataFrame row order, so `ds.frames['val']` lines up
+    with the output of model.predict(ds['val']) (labels, organ, author per image).
+    """
+    if 'test' in splits and not allow_test:
+        raise ValueError("The test set is used only once, for the final model (task 3.6). "
+                         "Pass allow_test=True only for that final evaluation.")
+    import tensorflow as tf
+
+    sel = load_selection() if sel is None else sel
+
+    def load_image(path, label):
+        img = tf.io.read_file(path)
+        img = tf.io.decode_jpeg(img, channels=3)
+        img = tf.image.resize(img, (img_size, img_size))
+        img = tf.cast(tf.round(img), tf.uint8)   # uint8 so the cache fits in memory
+        return img, label
+
+    out = DatasetDict()
+    for split in splits:
+        df = sel[sel['split'] == split].reset_index(drop=True)
+        ds = tf.data.Dataset.from_tensor_slices((df['file'].values, df['label'].values))
+        ds = ds.map(load_image, num_parallel_calls=tf.data.AUTOTUNE)
+        if cache:
+            ds = ds.cache()
+        if split == 'train':
+            ds = ds.shuffle(len(df), seed=seed)
+        out[split] = ds.batch(batch_size).prefetch(tf.data.AUTOTUNE)
+        out.frames[split] = df
+    return out
+
+
+class DatasetDict(dict):
+    """A dict of datasets that also keeps, in `.frames`, the DataFrame rows of each split."""
+
+    def __init__(self):
+        super().__init__()
+        self.frames = {}
 
 
 if __name__ == '__main__':

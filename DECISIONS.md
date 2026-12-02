@@ -159,13 +159,15 @@ Without augmentation or Dropout (`class_cnn_noreg`), the network overfits as in 
 
 With augmentation and Dropout (`class_cnn`), the overfitting disappears: the training and validation curves stay together. But with `ReduceLROnPlateau`, the learning rate dropped from 1e-4 to 7.8e-7 and the network stopped at 56%, while still learning (`results/figures/class_cnn_reducelr_*.png`). As in class, the `class_cnn` runs now use a fixed learning rate of 1e-4 and `EarlyStopping` with a patience of 15, because with augmentation the network needs more epochs.
 
-With the fixed learning rate, `class_cnn` reached 0.634 accuracy and 0.579 macro-F1, and the training and validation curves still stay together (63% and 62%): it does not overfit, but it is still learning when `EarlyStopping` stops it, because validation oscillates a lot. The three runs show the trade-off between overfitting and underfitting:
+With the fixed learning rate, `class_cnn` reached 0.634 accuracy and 0.579 macro-F1, and the training and validation curves still stay together (63% and 63% at the last epoch: 0.635 and 0.627; corrected from "62%" in the R1 review of 02/12): it does not overfit, but it is still learning when `EarlyStopping` stops it, because validation oscillates a lot. The three runs show the trade-off between overfitting and underfitting:
 
 | Run | Regularization | Train / validation | Macro-F1 | Diagnosis |
 |---|---|---|---|---|
 | `class_cnn_noreg` | None | 95% / 54% | 0.486 | Overfitting |
 | `class_cnn` | Strong (the class's) and learning rate 1e-4 | 63% / 63% | 0.579 | Underfitting: learns slowly |
 | `baseline_cnn` | Light and learning rate 1e-3 | 78% / 71% | 0.662 | The best balance |
+
+For `class_cnn` (fixed learning rate), 26.0% of the errors are with the sister species (690 of 2,650; `02_baseline_cnn`, cell "How many errors are with the other species of the same genus?"), against 32.6% for `baseline_cnn`.
 
 The class's regularization was designed for 2,000 images of cats and dogs. With 20,000 images there is less risk of overfitting, and lighter augmentation with a larger learning rate gives better results. `class_cnn_noreg` does not need to be rerun without `ReduceLROnPlateau`: the best epoch was 10, before the learning rate was reduced.
 
@@ -183,7 +185,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 ### D2.2 Data augmentation
 - **Decision:** light augmentation as Keras `Random*` layers, in training only (flip, small rotation, zoom 0.2) for the reference model; the class transformations are kept only for the `class_cnn` comparison runs.
 - **Alternatives:** the class's strong augmentation for every model (rejected: `class_cnn` underfit, macro-F1 0.579 vs 0.662); no augmentation (rejected: `class_cnn_noreg` overfit, 95% train vs 54% validation); offline augmentation (rejected: disk use and leakage risk).
-- **In the code:** the class transformations (40° rotation, shifts and zoom of 0.2, horizontal flip), as Keras layers, in training only. To show the effect, the same network is also trained without augmentation (`regularize = False`), as in class. `baseline_cnn` uses the lighter version.
+- **In the code:** both versions are Keras `Random*` layers, active in training only, in `src/models.py`: `light_augmentation()` (flip, rotation 0.1, zoom 0.2), used by `baseline_cnn` and by every phase 3 model, and `class_augmentation()` (40° rotation, shifts and zoom of 0.2, flip), used only by the `class_cnn` comparison runs in `02_baseline_cnn.ipynb` (where `regularize = False` trains the same network without augmentation, as in class). *(Corrected in the R1 review of 02/12: this line used to describe only the class version.)*
 - **Assumptions:** the class's strong augmentation was tuned for 2,000 cats-and-dogs images; with ~20,000 training photos there is less overfitting to fight.
 - **Source:** CNNs_TF2 slides 102–106 (augmentation against overfitting; it only remixes existing information, so it is combined with Dropout); Class_3_MLfundamentals slide 22 (more data is the best remedy); "Validation results" above.
 - **Decided by:** tested by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
@@ -192,7 +194,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 ### D2.3 Baseline
 - **Decision:** the class CNN (4 convolutional blocks, Dense(512)) as the class reference, plus a lighter variant; `baseline_cnn` (macro-F1 0.662 on validation) is the from-scratch reference that the pretrained models must beat.
 - **Alternatives:** a small 2–3 block CNN (the roadmap's original suggestion); a classical model (rejected: needs hand-made features); only the published result (rejected: shows nothing of our pipeline).
-- **In the code:** the class CNN, with 4 convolutional blocks and Dense(512). The roadmap suggested 2 to 3 blocks, but following the class network lets us compare with what was taught and justify each layer.
+- **In the code:** `src/models.py`: `build_baseline_cnn()` is the reference (5 convolutions 32-64-128-256-256, Flatten, Dropout 0.5, no Dense(512), light augmentation, RMSprop 1e-3, 180 px), restored exactly from commit `be29902`; `build_class_cnn()` is the class network (4 blocks, Dense(512), RMSprop 1e-4, 150 px), kept for the overfitting/underfitting comparison. `02_baseline_cnn.ipynb` now contains only the class runs. *(Corrected in the R1 review of 02/12: this line used to describe only the class CNN, and the reference's code existed only in git history.)*
 - **Assumptions:** that the validation set has not been overused for this choice (4 runs).
 - **Source:** Class_3_MLfundamentals slide 35 (workflow: beat a baseline, build a model that overfits, then regularize); CNNs_TF2 slides 91–109 (the class network).
 - **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
@@ -207,8 +209,88 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **Source:** CNNs_TF2 slides 91–97 (150 × 150 in the class example); CNNs_TF2 slide 117 and `GRAD_CAM.py` (VGG16 at 224 × 224).
 - **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
+- **02/12 (R1 review):** `baseline_cnn`, the reference, was trained at **180 px**, which matches neither the 150 nor the 224 of this decision. How to compare it with the 224 px pretrained models is decision **D3.6**, on the roadmap for a vote.
+
+### D2.5 One shared image pipeline in `src/` (roadmap task 2.7)
+- **Decision:** the `tf.data` pipeline lives in `src/data.py` (`make_datasets`), and every notebook from phase 3 on uses it. It is the pipeline of `02_baseline_cnn.ipynb`, moved without changes: decode JPEG, resize to a square (bilinear), round to `uint8`, cache, shuffle (train only, seed 42), batch 32, prefetch. Images leave it as `uint8` 0-255 and each model scales them itself (`Rescaling(1/255)` from scratch; the base's `preprocess_input` for pretrained models).
+- **Safety rule in the code:** `make_datasets` refuses the `test` split unless `allow_test=True`, which only task 3.6 (final evaluation) may pass.
+- **Alternatives:** each notebook keeps its own copy of the loading code (rejected: versions drift, and differences in results could come from the pipeline instead of the model); `image_dataset_from_directory` (rejected in D2.1/"Alignment": it needs one folder per class and cannot filter by organ).
+- **Why:** `training_template.ipynb` imported a `make_datasets` that did not exist, so every phase 3 notebook failed at the data cell. One pipeline also makes CLAUDE.md rule 15 (compare runs only under the same data and preprocessing) checkable.
+- **Assumptions:** the moved pipeline is identical to the notebook's, so re-running `baseline_cnn` through it (3.1, `VARIANT = "reference"`) should land within run-to-run noise of 0.662. If it does not, the pipeline is the first suspect.
+- **Source:** CLAUDE.md "Known inconsistencies"; roadmap task 2.7; `02_baseline_cnn.ipynb` (cell "load_image / make_dataset").
+- **In the code:** `src/data.py` (`load_selection`, `class_names`, `make_datasets`); `data/README.md`, "How to use it".
+- **Decided by:** Filipa, in the R1 review (02/12). Task 2.7 is R4's (Inês): to confirm on Colab.
+- **Status:** applied on 02/12; to confirm on the first Colab run.
+
+### D2.6 One callback helper
+- **Decision:** every new run uses `src.train.make_callbacks(run_name)`: `BackupAndRestore`, `ModelCheckpoint` (best by `val_loss`), `CSVLogger`, `EarlyStopping` (patience 10, `restore_best_weights`) and `ReduceLROnPlateau` (factor 0.5, patience 3). These defaults are the ones `baseline_cnn` was trained with, so a phase 3 run that changes one thing compares cleanly with it. `src.callbacks.get_callbacks` stays, marked legacy, only so the four phase 2 runs remain reproducible.
+- **Alternatives:** delete `get_callbacks` (rejected: `02_baseline_cnn.ipynb` imports it); keep both as equals (rejected: they had different defaults, patience 5 vs 10 and `ReduceLROnPlateau` patience 2 vs 3, so two runs could differ only because of the helper).
+- **Why:** `BackupAndRestore` and `CSVLogger` matter on Colab (sessions drop) and do not change the training itself.
+- **Assumptions:** none beyond the above.
+- **Source:** Callbacks.pptx slides 3-8; CLAUDE.md "Known inconsistencies".
+- **In the code:** `src/train.py`; `src/callbacks.py` (legacy).
+- **Decided by:** Filipa, in the R1 review (02/12).
+- **Status:** applied on 02/12.
 
 ## Phase 3 · Modelling
+
+Phase 3 compares models, so it needs one comparison protocol (D3.7) and one reference (D3.6). Both affect every member's runs and are **on the roadmap for a vote**, with their context. Tasks 3.1 and 3.2 (R2, Filipa) have code ready and are **not run yet**: no phase 3 numbers exist.
+
+### D3.1 Modelling approach
+- **Proposal:** own model + transfer learning, compared (the roadmap's ★ option): `baseline_cnn` with the class's regularizers (3.1), then a frozen pretrained base (3.2), then fine-tuning (3.3, R3).
+- **Alternatives:** transfer learning only (less to discuss in the report); own model only (lower performance expected).
+- **Why:** the assignment asks to discuss appropriate algorithms and the accuracy vs efficiency trade-off; a from-scratch vs pretrained comparison answers both. It also follows the class order: beat a baseline, overfit, regularize, then reuse a pretrained network (MLF sl. 35; CNN sl. 110-113).
+- **Assumptions:** there is GPU time for 3 runs of 3.1 and 1-2 runs of 3.2 before 07/12.
+- **Source:** assignment, "Approach"; MLF sl. 35; CNN sl. 110-113.
+- **In the code:** `notebooks/3.1_own_model_filipa.ipynb`, `notebooks/3.2_feature_extraction_filipa.ipynb`.
+- **Decided by:** proposed in the roadmap; supported by Ana Carapinha's comment (30/11).
+- **Status:** open (roadmap vote).
+
+### D3.6 Reference from-scratch CNN and its resolution (on the roadmap for a vote)
+- **Context:** the pretrained models will run at 224 px (D2.4). The reference they must beat, `baseline_cnn`, was trained at 180 px. Comparing a 180 px scratch CNN with a 224 px VGG16 mixes two changes (model and resolution), which CLAUDE.md rule 15 forbids; the report would not be able to say how much of the gain is transfer learning.
+- **Options:**
+  1. ★ **Retrain `baseline_cnn` at 224 px** once (`build_baseline_cnn(img_size=224)`), and use that run as the reference for 3.2/3.3. One extra run; 224 px has ~1.55× the pixels of 180 px, so it should take longer than the 15.4 min of the 180 px run (estimate, not measured).
+  2. Keep `baseline_cnn` at 180 px as the reference and state the resolution difference in the report. No extra run, but a weaker comparison.
+  3. Retrain at 150 px, as D2.4 literally says for scratch CNNs. Matches the class, but still differs from 224.
+- **Assumptions:** the 3.1 runs stay at 180 px (they compare with the 180 px reference, so they are clean either way).
+- **Source:** D2.4; CLAUDE.md rule 15 and checklist §6.2 (one change at a time against a named reference).
+- **Decided by:** proposed by Filipa (02/12).
+- **Status:** open (roadmap vote).
+
+### D3.7 Common protocol for phase 3 comparisons (on the roadmap for a vote)
+- **Context:** from phase 3 on, each member trains a different model (D3.4). The comparison in the report is only fair if every run uses the same rules; otherwise a difference can come from the settings, not from the model.
+- **Proposal (★):** same split and `selection.csv`; seed 42; the shared pipeline (D2.5); `make_callbacks` defaults (D2.6) unless the change being tested is a callback; at most 50 epochs; **float32 (no mixed precision)**, as in phase 2; model choice by **validation macro-F1** (D1.4); one change at a time against a named reference; every run logged with `log_experiment` in `experiments.csv`; test set untouched until 3.6.
+- **Alternative:** the same protocol with **mixed precision for everyone** (`setup(mixed_precision=True)`): close to twice as fast on the T4 (the `src/colab.py` docstring's estimate, not measured here), but phase 2 ran in float32, so `baseline_cnn` would have to be re-run under it to keep accuracy and inference time comparable.
+- **Assumptions:** the T4 quota is enough for float32 runs before 07/12; if not, switch everyone to mixed precision at once, never one run alone.
+- **Source:** CLAUDE.md §6 and rule 15; MLF sl. 5-7 (choose on validation, never on test).
+- **In the code:** `notebooks/3.1_*` and `3.2_*` call `setup(mixed_precision=False)`. Note: `training_template.ipynb` still defaults to `mixed_precision=True`; whoever closes this decision should align it (the template is R4's).
+- **Decided by:** proposed by Filipa (02/12).
+- **Status:** open (roadmap vote).
+
+### D3.8 Own model with regularization (task 3.1, R2)
+- **Proposal:** start from `baseline_cnn` (same architecture, augmentation, optimizer, callbacks, 180 px) and add **L2 weight regularization**, one value per run: 0.001 (the class value) and 0.0001; first, a `reference` run with no change, to check that the shared pipeline reproduces 0.662.
+- **Alternatives:** batch normalization (not covered in class; would need its own justification, CLAUDE.md §3.9); more dropout (the reference already has 0.5 before the classifier); the class's strong augmentation (already tested: underfits, macro-F1 0.579).
+- **Why:** `baseline_cnn` still shows a 7-point gap between train and validation (78% / 71%). L2 is the next remedy in the class order (MLF sl. 27-29). Two values bracket the risk of underfitting.
+- **Assumptions:** the `reference` re-run lands within run-to-run noise of 0.662 (noise not yet measured: this run is the first estimate). With L2, the training loss includes the penalty and sits above the validation loss; that is expected (MLF sl. 29).
+- **Source:** MLF sl. 22-33; DECISIONS "Validation results".
+- **In the code:** `src/models.py` (`build_own_cnn`); `notebooks/3.1_own_model_filipa.ipynb`.
+- **Decided by:** Filipa (R2), 02/12.
+- **Status:** open until the runs; closes with the result.
+
+### D3.9 How feature extraction is implemented (task 3.2, R2)
+- **Proposal:**
+  - The pretrained base is **frozen** and called with `training=False`, so MobileNetV2's batch-normalization layers stay in inference mode.
+  - **Preprocessing:** each base's own `preprocess_input`, inside the model, as a named layer (`Preprocess`), with no extra `/255` (CNN sl. 117; CLAUDE.md rule 14).
+  - **Head:** for VGG16, Flatten → Dense(256) → Dropout(0.5) → softmax, as in class. For MobileNetV2, GlobalAveragePooling → Dropout(0.5) → softmax, because Flatten on its 7×7×1280 output would put ~16 M weights in the first Dense layer.
+  - **Augmentation:** light, in training only (D2.2). Because of it, images go through the base at every epoch; the "fast" variant (compute the features once, then train only the classifier) cannot use augmentation.
+  - **Optimizer:** RMSprop 1e-4.
+- **Alternatives:** precomputed features (faster, no augmentation: more overfitting expected, CNN sl. 111-113); the same GAP head for both bases (cleaner comparison of the bases, but no longer the class head for VGG16).
+- **Assumptions:** the learning rate 1e-4 is **not from the slides**: it is the class's from-scratch rate, chosen as a starting point; tuning it is task 3.4 (R3). The different heads are a confound when comparing VGG16 with MobileNetV2: state it in the report, or vote the GAP head for both.
+- **Parameter counts at 224 px** (counted by building the models, 02/12; no training): VGG16 + Flatten head 21.1 M in total, of which **6.43 M trainable** (almost all in the Dense(256) after Flatten); MobileNetV2 + GAP head 2.28 M in total, **25.6 k trainable**. For comparison, `baseline_cnn` has 1.23 M. The VGG16 head alone has 5× the reference's weights, which matters for the overfitting discussion.
+- **Source:** CNN sl. 110-113, 117; `GRAD_CAM.py` (VGG16, `block5_conv3`).
+- **In the code:** `src/models.py` (`build_feature_extractor`, `Preprocess`); `notebooks/3.2_feature_extraction_filipa.ipynb`. To load a saved model, `import src.models` first, so the `Preprocess` layer is registered.
+- **Decided by:** Filipa (R2), 02/12.
+- **Status:** open until the runs.
 
 ### D3.5 Class imbalance
 - **Decision:** no class weights or oversampling: the training set is already balanced by the 1,000-photo cap (885 to 1,000 per species, at most 1.13×). The imbalance that remains, in validation and test (111 to 766), is handled with macro-F1 (D1.4).
@@ -224,8 +306,32 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **Alternatives:** MobileNetV2 or EfficientNetB0 only (not taught in class); ResNet50 (the class calls ResNet "the default choice in practice", CNNs_TF2 slide 80; used in the Pl@ntNet-300K paper).
 - **Assumptions:** there is GPU time for two models before 7/12; if not, VGG16 stays, because the phase 4 Grad-CAM uses it.
 - **Source:** CNNs_TF2 slides 110–113 (feature extraction, then fine-tuning) and 117; `GRAD_CAM.py` (VGG16, `block5_conv3`).
+- **In the code:** `src/models.py` (`build_feature_extractor(base="vgg16" | "mobilenetv2")`); `notebooks/3.2_feature_extraction_filipa.ipynb` runs VGG16 first (02/12, Filipa). Implementation details: D3.9.
 - **Decided by:** proposed by Ana Carapinha in the roadmap (30/11).
 - **Status:** open.
+
+## Review of R1 (Data) · 02/12
+
+Review of Ana Carapinha's R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), against CLAUDE.md, the roadmap and the repo, by Filipa.
+
+**Verdict:** R1 is complete for phases 1 and 2. Task 5.5 (dataset link in the report) is due in week 7. The data work is sound: a reproducible species rule, no strict leakage, the photographer leak measured, and the test set never used to evaluate a model. Ana also covered work beyond R1 (the four phase 2 runs, the error-analysis evidence, this log and the defense questions).
+
+| # | Finding | Fix | Where |
+|---|---|---|---|
+| 1 | The reference model `baseline_cnn` existed only in git history (`be29902`): commit `1e00ff6` replaced it with `class_cnn` in `02_baseline_cnn.ipynb` | Restored exactly as `build_baseline_cnn()` | `src/models.py`; D2.3 |
+| 2 | Task 2.1: the pipeline lived only inside `02_baseline_cnn.ipynb`; `training_template.ipynb` imported a `make_datasets` that did not exist | Pipeline moved to `src/data.py`, plus a guard that refuses the test split | D2.5 |
+| 3 | `src/config.py` redefined `DRIVE_DIR` at the end, undoing the Drive-shortcut lookup | Override removed; `EXPERIMENTS_CSV` added | `src/config.py` |
+| 4 | `02_baseline_cnn.ipynb` cloned the merged branch `feature/data-and-baseline` | Clones `main` (only that cell changed; outputs kept) | `02_baseline_cnn.ipynb`, cell 2 |
+| 5 | D2.2 and D2.3 "In the code" described only the class CNN; "63% and 62%" in the text vs 63% / 63% in the table; README said 96% *T. zebrina* leaves, the notebooks say 95% | Corrected | D2.2, D2.3, "Validation results"; `README.md` |
+| 6 | Two callback helpers with different defaults | `make_callbacks` for all new runs; `get_callbacks` kept as legacy | D2.6 |
+| 7 | `src/models.py` and `src/evaluate.py` were empty | Filled: phase 2 networks, 3.1/3.2 builders, the D1.4 metrics | `src/models.py`, `src/evaluate.py` |
+| 8 | `src/data.py` repeated `ORGANS`, `TRAIN_CAP` and `SEED` from `config.py` | Now read from `config.py` | `src/data.py` |
+| 9 | `data/README.md` hard-coded the owner's Drive path | Points to `setup()` and `make_datasets` | `data/README.md` |
+
+Left as they are, on purpose:
+- The paths hard-coded in `02_baseline_cnn.ipynb`'s own cells: it is Ana's notebook and the record of the phase 2 runs (CLAUDE.md rule 18). New notebooks use `src.config`.
+- The 23 MB `01_exploration.ipynb`: its image outputs are evidence for 1.6. Packaging is D5.4 (R4).
+- Ana's roadmap comment on D2.2 says "validation 55%" for `class_cnn_noreg`; the log says 54% (0.548). Ana to correct her own comment.
 
 ## Roadmap review of 02/12
 
@@ -235,6 +341,7 @@ Changes made to the roadmap after checking it against the assignment, the class 
 - New tasks: 2.7 (fix the shared code: `make_datasets` missing in `src/data.py`, two callback helpers, `DRIVE_DIR` overwritten at the end of `src/config.py`) and 4.7 (test on the full test set and on new photographers only).
 - D3.2: VGG16 no longer marked as not recommended. D4.1: "performance by number of photos" kept, but counting validation and test photos (training is balanced).
 - **Requested by:** Ana, on 02/12.
+- **Second update, 02/12 (Filipa, after the R1 review):** added D3.6 (reference CNN and its resolution) and D3.7 (common protocol for phase 3) to the roadmap for a vote; review notes on tasks 2.7, 3.1 and 3.2 and on D3.1/D3.2; file names updated (`DECISIONS.md`, `training_template.ipynb`).
 
 
 ## Phase 5 · Report and submission
@@ -252,6 +359,49 @@ Changes made to the roadmap after checking it against the assignment, the class 
 - Moodle says nothing about the language, pages or annexes: those rules come only from the assignment.
 - **In the report:** `report/01_task_definition.md` (draft of 1.1, in English).
 - **Status:** closed on 30/11.
+
+### D5.4 What goes in the submission zip (R4, Inês)
+- **Proposal:** source code (`src/`, `notebooks/` with their outputs, `requirements*.txt`, `README.md`, `DECISIONS.md`), `results/figures` and `results/tables`, the report as a PDF, and the dataset **link** (Zenodo record 10419064 + `data/selection.csv`, which lists every image used). No images, no model weights.
+- **Alternatives:** clear the notebook outputs (rejected: they are the evidence for every number in the report); include the 4.7 GB image zip (rejected: too large; the assignment asks for a link).
+- **Assumptions:** Moodle/Turnitin accepts a zip of ~25-30 MB (`01_exploration.ipynb` alone is 23 MB). **Not checked**: confirm the upload limit around 15/12, together with the Turnitin activity check. If it is too small, clear only `01_exploration`'s image outputs and say so in the README.
+- **Source:** assignment (delivery rules); "Submission and defense" above.
+- **Decided by:** proposed by Filipa (02/12) for Inês (R4/R5).
+- **Status:** open.
+
+---
+
+## Report kit (for R5, Inês)
+
+Everything the report needs, in one place. The report has 5 pages (Arial 11), annexes are not read, and every number must come from a logged run or a notebook output (CLAUDE.md rule 23).
+
+### Where each part of the report comes from
+
+| Report point (assignment) | Decisions | Numbers and figures | State on 02/12 |
+|---|---|---|---|
+| **Task definition** | D1.1, D1.2, D1.5 | `report/01_task_definition.md`; species table in `README.md` | Draft ready |
+| **Evaluation measures** | D1.4, D1.5 "Evaluation", "Data leakage" | Common-sense baseline 5% / 25%; test 111-766 photos per species; 10.6% same-photographer test photos | Closed; write it |
+| **Approach** | D2.1-D2.6, D3.1, D3.2, D3.6-D3.9 | Phase 2 table ("Validation results"); 3.1 and 3.2 runs (pending); params and ms per image | Phase 2 done; phase 3 pending |
+| **Error analysis** | D1.5 "Backgrounds", phase 4 (R3) | Overfit/underfit runs (`results/figures/class_cnn*`); sister-species errors 32.6% (`baseline_cnn`) vs 26.0% (`class_cnn`) vs 5.3% by chance; flower 81% / leaf 54%; worst species; final test numbers (3.6, 4.7) | Phase 2 evidence ready; test pending |
+
+### Assumptions to state in the report
+
+| # | Assumption | Why it matters | Source |
+|---|---|---|---|
+| A1 | Validation numbers only chose the model; the final result is the test set, measured once | Validation scores are optimistic (MLF sl. 5-7) | "Data leakage"; CLAUDE.md rule 2 |
+| A2 | Train accuracy in the curves is measured with augmentation and dropout active | Explains why train can sit close to or below validation | `src/evaluate.py`, `plot_history` |
+| A3 | Inference time = one `model.predict` over validation, batch 32, Colab T4, including warm-up, divided by the number of images; same method for every run | Comparable across runs, not an absolute phone latency | `src/evaluate.py`; D1.4 |
+| A4 | Photos are resized to a square without keeping the 3:4 ratio | Slight distortion, the same in every split | Defense question 24 |
+| A5 | 10.6% of test photos come from photographers seen in training: report the full test set and the new-photographers-only test set | Partial leakage | D1.5 "Evaluation"; task 4.7 |
+| A6 | The Pl@ntNet-300K paper uses 1,000 classes; we use 20 | Its numbers are context, not a comparison (CLAUDE.md rule 16) | D1.3 |
+| A7 | One seed (42) per configuration; run-to-run noise not measured yet (the 3.1 `reference` re-run is the first estimate) | Small differences between runs may be noise | D3.7, D3.8 |
+| A8 | The species, organs and 1,000-photo cap are fixed by a rule, not by results | Answers "did you pick easy species?" | D1.5 |
+| A9 | The organ label is never a model input; it is only used to analyse errors | Avoids a shortcut (*T. zebrina* is 95% leaves) | CLAUDE.md rule 7 |
+| A10 | MobileNetV2 and batch normalization were not covered in class | They need a justification if used | D3.2, D3.8 |
+| A11 | Feature extraction runs at 224 px, the scratch reference at 180 px unless D3.6 decides otherwise | The resolution difference must be stated if it stays | D3.6 |
+
+### Not final yet: do not present as decided (CLAUDE.md rule 24)
+D3.1, D3.2, D3.6, D3.7 (roadmap votes); D3.8, D3.9 (close with the runs); D5.4. All phase 3 results are pending.
+
 ---
 
 ## Defense questions: where each justification is

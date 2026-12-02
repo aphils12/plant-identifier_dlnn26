@@ -1,1 +1,189 @@
-"""Architectures: baseline CNN and transfer learning models."""
+"""Architectures: the phase 2 CNNs, the own model with regularization (3.1) and
+feature extraction with a pretrained base (3.2).
+
+All models take uint8 images (0-255) from src.data.make_datasets and do their own
+scaling, so the same pipeline serves every model:
+- from scratch: Rescaling(1/255)                       [CNN sl. 95]
+- pretrained:   the base's own preprocess_input, no /255 [CNN sl. 117; CLAUDE.md rule 14]
+
+The last Dense layer is always float32, so the models also work with mixed precision.
+
+Phase 2 builders reproduce the networks exactly as they were trained (R1 review,
+02/12/2026): `build_baseline_cnn` comes from commit be29902 of 02_baseline_cnn.ipynb,
+`build_class_cnn` from the current version of that notebook.
+"""
+import keras
+from keras import layers, regularizers
+
+from src import config
+
+# --- Data augmentation (D2.2) -------------------------------------------------
+# Random* layers are only active in training (model.fit), never in predict/evaluate.
+
+
+def light_augmentation():
+    """The `baseline_cnn` augmentation: the reference since D2.2 (closed 02/12)."""
+    return keras.Sequential([
+        layers.RandomFlip('horizontal'),
+        layers.RandomRotation(0.1),
+        layers.RandomZoom(0.2),
+    ], name='light_augmentation')
+
+
+def class_augmentation():
+    """The class's ImageDataGenerator transforms (CNN sl. 108), without shear (D2.2)."""
+    return keras.Sequential([
+        layers.RandomRotation(40 / 360, fill_mode='nearest'),
+        layers.RandomTranslation(0.2, 0.2, fill_mode='nearest'),
+        layers.RandomZoom(0.2, fill_mode='nearest'),
+        layers.RandomFlip('horizontal'),
+    ], name='class_augmentation')
+
+
+AUGMENTATIONS = {'light': light_augmentation, 'class': class_augmentation, 'none': None}
+
+
+def _augment(x, augmentation):
+    make = AUGMENTATIONS[augmentation]
+    return make()(x) if make else x
+
+
+# --- Phase 2 networks (reference runs) ------------------------------------------
+
+
+def build_baseline_cnn(img_size=180, num_classes=config.NUM_CLASSES, name='baseline_cnn'):
+    """`baseline_cnn`, exactly as trained on 30/11 (val macro-F1 0.662 at 180 px).
+
+    5 convolutions (32-64-128-256-256), 4 max-pooling layers, Flatten, Dropout(0.5),
+    softmax. Light augmentation. Compile with RMSprop at the Keras default (1e-3).
+    """
+    inputs = keras.Input(shape=(img_size, img_size, 3))
+    x = light_augmentation()(inputs)
+    x = layers.Rescaling(1. / 255)(x)
+    for filters in (32, 64, 128, 256):
+        x = layers.Conv2D(filters, 3, activation='relu')(x)
+        x = layers.MaxPooling2D(2)(x)
+    x = layers.Conv2D(256, 3, activation='relu')(x)
+    x = layers.Flatten()(x)
+    x = layers.Dropout(0.5)(x)
+    outputs = layers.Dense(num_classes, activation='softmax', dtype='float32')(x)
+    return keras.Model(inputs, outputs, name=name)
+
+
+def build_class_cnn(img_size=150, regularize=True, num_classes=config.NUM_CLASSES, name=None):
+    """The class network (CNN sl. 107): `class_cnn` (regularize=True) or `class_cnn_noreg`.
+
+    Conv 32-64-128-128 with max pooling, Flatten, Dropout(0.5) if regularize, Dense(512),
+    softmax. Class augmentation if regularize. Compile with RMSprop(1e-4).
+    """
+    name = name or ('class_cnn' if regularize else 'class_cnn_noreg')
+    inputs = keras.Input(shape=(img_size, img_size, 3))
+    x = class_augmentation()(inputs) if regularize else inputs
+    x = layers.Rescaling(1. / 255)(x)
+    for filters in (32, 64, 128, 128):
+        x = layers.Conv2D(filters, 3, activation='relu')(x)
+        x = layers.MaxPooling2D(2)(x)
+    x = layers.Flatten()(x)
+    if regularize:
+        x = layers.Dropout(0.5)(x)
+    x = layers.Dense(512, activation='relu')(x)
+    outputs = layers.Dense(num_classes, activation='softmax', dtype='float32')(x)
+    return keras.Model(inputs, outputs, name=name)
+
+
+# --- 3.1 Own model with regularization (R2) -----------------------------------------
+
+
+def build_own_cnn(img_size=180, l2=0.0, dropout=0.5, augmentation='light',
+                  num_classes=config.NUM_CLASSES, name='own_cnn'):
+    """`baseline_cnn` with the class's regularizers as parameters (roadmap task 3.1).
+
+    With the defaults (l2=0, dropout=0.5, light augmentation) it is the same network as
+    `build_baseline_cnn`, so each run changes one thing against that reference.
+    l2: weight decay on every Conv2D and Dense kernel (class value: 0.001, MLF sl. 27-29).
+    """
+    reg = regularizers.l2(l2) if l2 else None
+    inputs = keras.Input(shape=(img_size, img_size, 3))
+    x = _augment(inputs, augmentation)
+    x = layers.Rescaling(1. / 255)(x)
+    for filters in (32, 64, 128, 256):
+        x = layers.Conv2D(filters, 3, activation='relu', kernel_regularizer=reg)(x)
+        x = layers.MaxPooling2D(2)(x)
+    x = layers.Conv2D(256, 3, activation='relu', kernel_regularizer=reg)(x)
+    x = layers.Flatten()(x)
+    if dropout:
+        x = layers.Dropout(dropout)(x)
+    outputs = layers.Dense(num_classes, activation='softmax', dtype='float32',
+                           kernel_regularizer=reg)(x)
+    return keras.Model(inputs, outputs, name=name)
+
+
+# --- 3.2 Feature extraction with a pretrained base (R2) ------------------------------
+
+PRETRAINED = {
+    # name: (constructor, preprocess_input, default head)
+    'vgg16': (keras.applications.VGG16, keras.applications.vgg16.preprocess_input, 'flatten'),
+    'mobilenetv2': (keras.applications.MobileNetV2,
+                    keras.applications.mobilenet_v2.preprocess_input, 'gap'),
+}
+
+
+@keras.saving.register_keras_serializable(package='plantnet')
+class Preprocess(layers.Layer):
+    """Applies the pretrained base's own preprocess_input inside the model.
+
+    A named layer (not a Lambda) so that .keras checkpoints load without safe_mode=False.
+    Import src.models before keras.models.load_model so the layer is registered.
+    """
+
+    def __init__(self, base='vgg16', **kwargs):
+        super().__init__(**kwargs)
+        self.base = base
+
+    def call(self, x):
+        return PRETRAINED[self.base][1](keras.ops.cast(x, 'float32'))
+
+    def get_config(self):
+        return {**super().get_config(), 'base': self.base}
+
+
+def build_feature_extractor(base='vgg16', img_size=config.IMG_SIZE, head=None, dense=256,
+                            dropout=0.5, augmentation='light', weights='imagenet',
+                            num_classes=config.NUM_CLASSES, name=None):
+    """Frozen ImageNet base + new classifier (roadmap task 3.2; CNN sl. 110-113).
+
+    base: 'vgg16' (the class network, used by GRAD_CAM.py) or 'mobilenetv2' (light).
+    head: 'flatten' = Flatten -> Dense(dense) -> Dropout -> softmax, as in class;
+          'gap'     = GlobalAveragePooling2D -> Dropout -> softmax (Flatten on MobileNetV2's
+                      7x7x1280 output would put ~16 M weights in the first Dense layer).
+          Default: 'flatten' for vgg16, 'gap' for mobilenetv2 (DECISIONS D3.9).
+    The base is frozen and called with training=False, so its BatchNormalization layers
+    (MobileNetV2) stay in inference mode. Fine-tuning (task 3.3) is R3's and unfreezes
+    the top layers of `model.get_layer(base)` later.
+    """
+    make_base, _, default_head = PRETRAINED[base]
+    head = head or default_head
+    conv_base = make_base(include_top=False, weights=weights, input_shape=(img_size, img_size, 3))
+    conv_base.trainable = False
+
+    inputs = keras.Input(shape=(img_size, img_size, 3))
+    x = _augment(inputs, augmentation)
+    x = Preprocess(base, name='preprocess')(x)
+    x = conv_base(x, training=False)
+    if head == 'flatten':
+        x = layers.Flatten()(x)
+        x = layers.Dense(dense, activation='relu')(x)
+        x = layers.Dropout(dropout)(x)
+    elif head == 'gap':
+        x = layers.GlobalAveragePooling2D()(x)
+        x = layers.Dropout(dropout)(x)
+    else:
+        raise ValueError(f'unknown head {head!r}: use "flatten" or "gap"')
+    outputs = layers.Dense(num_classes, activation='softmax', dtype='float32')(x)
+    return keras.Model(inputs, outputs, name=name or f'fe_{base}_{img_size}')
+
+
+def count_params(model):
+    """Total and trainable parameters, for the efficiency table (D1.4)."""
+    trainable = sum(int(keras.ops.size(w)) for w in model.trainable_weights)
+    return {'params': model.count_params(), 'trainable_params': trainable}

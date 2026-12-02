@@ -66,12 +66,13 @@ CHECKPOINTS_DIR = PERSIST_DIR / "checkpoints"
 LOGS_DIR = PERSIST_DIR / "logs"
 FIGURES_DIR = PERSIST_DIR / "results" / "figures"
 TABLES_DIR = PERSIST_DIR / "results" / "tables"
+EXPERIMENTS_CSV = PERSIST_DIR / "experiments.csv"      # one row per run (src/experiments.py)
 
-# Colab: shared Drive folder and unzipped images (see data/README.md)
-DRIVE_DIR = Path("/content/drive/MyDrive/plantnet_dlnn26")
-COLAB_DATA = Path("/content/plantnet20")
+# Note (R1 review, 02/12/2026): a second `DRIVE_DIR = Path(".../MyDrive/plantnet_dlnn26")`
+# used to sit here and overrode _find_drive_dir(), which broke setup() for members who
+# reach the folder through a Drive shortcut. It was removed; see DECISIONS.md, "Review of R1".
 
 SEED = 42
-IMG_SIZE = 224
+IMG_SIZE = 224          # pretrained models (D2.4); from-scratch CNNs set their own size (D3.6)
 BATCH_SIZE = 32
 NUM_CLASSES = len(SPECIES)

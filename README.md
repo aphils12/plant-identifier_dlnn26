@@ -31,7 +31,7 @@ Made after reviewing the dataset metadata. The full exploration is in the [Pl@nt
 | Cleaning | Exclude the `spp.` classes and repeated names, and also the genera that have a `spp.` class | *Lavandula spp.* and *Pelargonium spp.* overlap with the other species of those genera |
 | Training | **Up to 1,000 photos per species** | Balances training (~20,000 photos). Only *Cucurbita maxima* falls below (885) |
 | Metric | **Macro-F1**, with accuracy and confusion matrix | The test set is not balanced: it has 111 to 766 photos per species |
-| Organs | Train on flower, leaf, fruit, whole plant and bark (exclude `other`, `branch`, `scan` and `none`). In the error analysis, compare only **flower vs. leaf** | The test set has 4,643 flower, 2,350 leaf, 144 fruit, 77 whole plant and 36 bark photos. The organ is also linked to the species (96% of *T. zebrina* photos are leaves) |
+| Organs | Train on flower, leaf, fruit, whole plant and bark (exclude `other`, `branch`, `scan` and `none`). In the error analysis, compare only **flower vs. leaf** | The test set has 4,643 flower, 2,350 leaf, 144 fruit, 77 whole plant and 36 bark photos. The organ is also linked to the species (95% of *T. zebrina* photos are leaves) |
 | Evaluation | Evaluate on the **full test set** and on a **new-photographers-only test set** | 10.6% of the test photos are from people who also have photos of the same species in the training set used (up to 23.4% for *Cucurbita maxima*) |
 | Split | Use the official split unchanged. The test set is used only once | Allows comparison with published results |
 | Download | Only the folders of the 20 species (~10 GB), extracted from the remote zip | Zenodo accepts partial downloads (tested on 22/11) |
