@@ -1,7 +1,7 @@
 # Plant species identification from photographs
 
 Second-epoch project for **Deep Learning Neural Networks** (EDSA 2026/27, NOVA IMS), **Group 4**.
-Members: Ana Filipa Filipe; Ana Rita Carapinha; Inês Rodrigues; Madalena Lourenço; Nuno Pinto.
+5 members, identified in this repository by role (R1 Data, R2 Modelling, R3 Evaluation and error analysis, R4 Engineering and reproducibility, R5 Report and coordination). Names are only in the submission.
 
 ## Goal
 
@@ -133,7 +133,7 @@ The data is already in the Drive folder (`plantnet20_v1.zip` and `selection.csv`
 
 **For each experiment**
 
-2. Open [`notebooks/training_template.ipynb`](notebooks/training_template.ipynb) in Colab (`File > Open notebook > GitHub`) and save a copy named `notebooks/<task>_<name>.ipynb` (`File > Save a copy in GitHub`). Each person works only in their own notebooks.
+2. Open [`notebooks/training_template.ipynb`](notebooks/training_template.ipynb) in Colab (`File > Open notebook > GitHub`) and save a copy named `notebooks/<task>_<role>.ipynb` (e.g. `notebooks/3.1_own_model_r2.ipynb`; no personal names in the repository) (`File > Save a copy in GitHub`). Each person works only in their own notebooks.
 3. `Runtime > Change runtime type > T4 GPU` and run the cells in order. The first cell mounts Drive, clones or updates the repository and installs [`requirements-colab.txt`](requirements-colab.txt). The second calls `src.colab.setup()`, which checks the GPU, sets the seeds, copies and unzips the data to the local disk (~2–4 min, once per session) and turns on mixed precision.
 4. If the session drops, run the notebook again with the **same** `RUN_NAME`: `BackupAndRestore` resumes from the last epoch. For a new experiment, use a new `RUN_NAME`.
 

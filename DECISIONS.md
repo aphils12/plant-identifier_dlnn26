@@ -123,7 +123,7 @@ Checked in `src/data.py` and in `notebooks/01a_metadata_exploration.ipynb` (sect
 - **Alternatives:** accuracy only (rejected: dominated by the largest species); macro-averaged per-species accuracy + top-5 (simpler to explain, but F1 also penalizes false positives).
 - **Assumptions:** that the test set keeps its official imbalance (111 to 766 photos per species); that top-5 reflects how identification apps are really used.
 - **Source:** assignment ("Evaluation measure(s)": accuracy, but memory or running time could also be considered); Class_3_MLfundamentals slide 35 (choose the metric; beat a common-sense baseline).
-- **Decided by:** proposed in the roadmap and implemented by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
+- **Decided by:** proposed in the roadmap and implemented by R1 (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
 
 ## Phase 2 · Pipeline and baseline
@@ -179,7 +179,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **In the code:** official split, filtered to the 20 species (the suggested option). Checked in `src/data.py`: no image and no observation (`PN_observation_id`) appears in two splits. The test set is used only once, at the end.
 - **Assumptions:** each observation has one image (checked); the remaining risk is the same photographer in train and test, handled by the "new photographers only" test (see "Data leakage").
 - **Source:** Class_3_MLfundamentals slides 5–7 (why validation and test are separate; tuning on validation leaks information), slide 16 (redundancy between splits), slides 10–14 (k-fold for little data).
-- **Decided by:** proposed and checked by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
+- **Decided by:** proposed and checked by R1 (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
 
 ### D2.2 Data augmentation
@@ -188,7 +188,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **In the code:** both versions are Keras `Random*` layers, active in training only, in `src/models.py`: `light_augmentation()` (flip, rotation 0.1, zoom 0.2), used by `baseline_cnn` and by every phase 3 model, and `class_augmentation()` (40° rotation, shifts and zoom of 0.2, flip), used only by the `class_cnn` comparison runs in `02_baseline_cnn.ipynb` (where `regularize = False` trains the same network without augmentation, as in class). *(Corrected in the R1 review of 02/12: this line used to describe only the class version.)*
 - **Assumptions:** the class's strong augmentation was tuned for 2,000 cats-and-dogs images; with ~20,000 training photos there is less overfitting to fight.
 - **Source:** CNNs_TF2 slides 102–106 (augmentation against overfitting; it only remixes existing information, so it is combined with Dropout); Class_3_MLfundamentals slide 22 (more data is the best remedy); "Validation results" above.
-- **Decided by:** tested by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
+- **Decided by:** tested by R1 (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
 
 ### D2.3 Baseline
@@ -197,7 +197,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **In the code:** `src/models.py`: `build_baseline_cnn()` is the reference (5 convolutions 32-64-128-256-256, Flatten, Dropout 0.5, no Dense(512), light augmentation, RMSprop 1e-3, 180 px), restored exactly from commit `be29902`; `build_class_cnn()` is the class network (4 blocks, Dense(512), RMSprop 1e-4, 150 px), kept for the overfitting/underfitting comparison. `02_baseline_cnn.ipynb` now contains only the class runs. *(Corrected in the R1 review of 02/12: this line used to describe only the class CNN, and the reference's code existed only in git history.)*
 - **Assumptions:** that the validation set has not been overused for this choice (4 runs).
 - **Source:** Class_3_MLfundamentals slide 35 (workflow: beat a baseline, build a model that overfits, then regularize); CNNs_TF2 slides 91–109 (the class network).
-- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
+- **Decided by:** proposed by R1 in the roadmap (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
 
 ### D2.4 Image resolution
@@ -207,7 +207,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **In the code:** 150 × 150 in `02_baseline_cnn`. `IMG_SIZE = 224` in `src/config.py` is kept for the pretrained models.
 - **Assumptions:** that the 150 vs 224 comparison fits in the GPU time before 11/12; if not, it becomes one sentence in the report. Most source images are 675 × 900 (`01_exploration`).
 - **Source:** CNNs_TF2 slides 91–97 (150 × 150 in the class example); CNNs_TF2 slide 117 and `GRAD_CAM.py` (VGG16 at 224 × 224).
-- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
+- **Decided by:** proposed by R1 in the roadmap (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
 - **02/12 (R1 review):** `baseline_cnn`, the reference, was trained at **180 px**, which matches neither the 150 nor the 224 of this decision. How to compare it with the 224 px pretrained models is decision **D3.6**, on the roadmap for a vote.
 
@@ -219,7 +219,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **Assumptions:** the moved pipeline is identical to the notebook's, so re-running `baseline_cnn` through it (3.1, `VARIANT = "reference"`) should land within run-to-run noise of 0.662. If it does not, the pipeline is the first suspect.
 - **Source:** CLAUDE.md "Known inconsistencies"; roadmap task 2.7; `02_baseline_cnn.ipynb` (cell "load_image / make_dataset").
 - **In the code:** `src/data.py` (`load_selection`, `class_names`, `make_datasets`); `data/README.md`, "How to use it".
-- **Decided by:** Filipa, in the R1 review (02/12). Task 2.7 is R4's (Inês): to confirm on Colab.
+- **Decided by:** R2, in the R1 review (02/12). Task 2.7 belongs to R4: to confirm on Colab.
 - **Status:** applied on 02/12; to confirm on the first Colab run.
 
 ### D2.6 One callback helper
@@ -229,12 +229,12 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **Assumptions:** none beyond the above.
 - **Source:** Callbacks.pptx slides 3-8; CLAUDE.md "Known inconsistencies".
 - **In the code:** `src/train.py`; `src/callbacks.py` (legacy).
-- **Decided by:** Filipa, in the R1 review (02/12).
+- **Decided by:** R2, in the R1 review (02/12).
 - **Status:** applied on 02/12.
 
 ## Phase 3 · Modelling
 
-Phase 3 compares models, so it needs one comparison protocol (D3.7) and one reference (D3.6). Both affect every member's runs and are **on the roadmap for a vote**, with their context. Tasks 3.1 and 3.2 (R2, Filipa) have code ready and are **not run yet**: no phase 3 numbers exist.
+Phase 3 compares models, so it needs one comparison protocol (D3.7) and one reference (D3.6). Both affect every member's runs and are **on the roadmap for a vote**, with their context. Tasks 3.1 and 3.2 (R2) have code ready and are **not run yet**: no phase 3 numbers exist.
 
 ### D3.1 Modelling approach
 - **Proposal:** own model + transfer learning, compared (the roadmap's ★ option): `baseline_cnn` with the class's regularizers (3.1), then a frozen pretrained base (3.2), then fine-tuning (3.3, R3).
@@ -242,8 +242,8 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Why:** the assignment asks to discuss appropriate algorithms and the accuracy vs efficiency trade-off; a from-scratch vs pretrained comparison answers both. It also follows the class order: beat a baseline, overfit, regularize, then reuse a pretrained network (MLF sl. 35; CNN sl. 110-113).
 - **Assumptions:** there is GPU time for 3 runs of 3.1 and 1-2 runs of 3.2 before 07/12.
 - **Source:** assignment, "Approach"; MLF sl. 35; CNN sl. 110-113.
-- **In the code:** `notebooks/3.1_own_model_filipa.ipynb`, `notebooks/3.2_feature_extraction_filipa.ipynb`.
-- **Decided by:** proposed in the roadmap; supported by Ana Carapinha's comment (30/11).
+- **In the code:** `notebooks/3.1_own_model_r2.ipynb`, `notebooks/3.2_feature_extraction_r2.ipynb`.
+- **Decided by:** proposed in the roadmap; supported by R1's comment (30/11).
 - **Status:** open (roadmap vote).
 
 ### D3.6 Reference from-scratch CNN and its resolution (on the roadmap for a vote)
@@ -254,7 +254,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
   3. Retrain at 150 px, as D2.4 literally says for scratch CNNs. Matches the class, but still differs from 224.
 - **Assumptions:** the 3.1 runs stay at 180 px (they compare with the 180 px reference, so they are clean either way).
 - **Source:** D2.4; CLAUDE.md rule 15 and checklist §6.2 (one change at a time against a named reference).
-- **Decided by:** proposed by Filipa (02/12).
+- **Decided by:** proposed by R2 (02/12).
 - **Status:** open (roadmap vote).
 
 ### D3.7 Common protocol for phase 3 comparisons (on the roadmap for a vote)
@@ -264,7 +264,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Assumptions:** the T4 quota is enough for float32 runs before 07/12; if not, switch everyone to mixed precision at once, never one run alone.
 - **Source:** CLAUDE.md §6 and rule 15; MLF sl. 5-7 (choose on validation, never on test).
 - **In the code:** `notebooks/3.1_*` and `3.2_*` call `setup(mixed_precision=False)`. Note: `training_template.ipynb` still defaults to `mixed_precision=True`; whoever closes this decision should align it (the template is R4's).
-- **Decided by:** proposed by Filipa (02/12).
+- **Decided by:** proposed by R2 (02/12).
 - **Status:** open (roadmap vote).
 
 ### D3.8 Own model with regularization (task 3.1, R2)
@@ -273,8 +273,8 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Why:** `baseline_cnn` still shows a 7-point gap between train and validation (78% / 71%). L2 is the next remedy in the class order (MLF sl. 27-29). Two values bracket the risk of underfitting.
 - **Assumptions:** the `reference` re-run lands within run-to-run noise of 0.662 (noise not yet measured: this run is the first estimate). With L2, the training loss includes the penalty and sits above the validation loss; that is expected (MLF sl. 29).
 - **Source:** MLF sl. 22-33; DECISIONS "Validation results".
-- **In the code:** `src/models.py` (`build_own_cnn`); `notebooks/3.1_own_model_filipa.ipynb`.
-- **Decided by:** Filipa (R2), 02/12.
+- **In the code:** `src/models.py` (`build_own_cnn`); `notebooks/3.1_own_model_r2.ipynb`.
+- **Decided by:** R2, 02/12.
 - **Status:** open until the runs; closes with the result.
 
 ### D3.9 How feature extraction is implemented (task 3.2, R2)
@@ -288,8 +288,8 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Assumptions:** the learning rate 1e-4 is **not from the slides**: it is the class's from-scratch rate, chosen as a starting point; tuning it is task 3.4 (R3). The different heads are a confound when comparing VGG16 with MobileNetV2: state it in the report, or vote the GAP head for both.
 - **Parameter counts at 224 px** (counted by building the models, 02/12; no training): VGG16 + Flatten head 21.1 M in total, of which **6.43 M trainable** (almost all in the Dense(256) after Flatten); MobileNetV2 + GAP head 2.28 M in total, **25.6 k trainable**. For comparison, `baseline_cnn` has 1.23 M. The VGG16 head alone has 5× the reference's weights, which matters for the overfitting discussion.
 - **Source:** CNN sl. 110-113, 117; `GRAD_CAM.py` (VGG16, `block5_conv3`).
-- **In the code:** `src/models.py` (`build_feature_extractor`, `Preprocess`); `notebooks/3.2_feature_extraction_filipa.ipynb`. To load a saved model, `import src.models` first, so the `Preprocess` layer is registered.
-- **Decided by:** Filipa (R2), 02/12.
+- **In the code:** `src/models.py` (`build_feature_extractor`, `Preprocess`); `notebooks/3.2_feature_extraction_r2.ipynb`. To load a saved model, `import src.models` first, so the `Preprocess` layer is registered.
+- **Decided by:** R2, 02/12.
 - **Status:** open until the runs.
 
 ### D3.5 Class imbalance
@@ -298,7 +298,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Why:** with a balanced training set, weighting the loss would change almost nothing.
 - **Assumptions:** the 1,000-photo cap stays; if it changes, this decision reopens. Roadmap task 3.7 becomes optional.
 - **Source:** D1.5 (cap) and D1.4 (macro-F1); `data/README.md` (counts per species).
-- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
+- **Decided by:** proposed by R1 in the roadmap (30/11); closed in the roadmap review of 02/12.
 - **Status:** closed on 02/12.
 
 ### D3.2 Pretrained model
@@ -306,15 +306,15 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Alternatives:** MobileNetV2 or EfficientNetB0 only (not taught in class); ResNet50 (the class calls ResNet "the default choice in practice", CNNs_TF2 slide 80; used in the Pl@ntNet-300K paper).
 - **Assumptions:** there is GPU time for two models before 7/12; if not, VGG16 stays, because the phase 4 Grad-CAM uses it.
 - **Source:** CNNs_TF2 slides 110–113 (feature extraction, then fine-tuning) and 117; `GRAD_CAM.py` (VGG16, `block5_conv3`).
-- **In the code:** `src/models.py` (`build_feature_extractor(base="vgg16" | "mobilenetv2")`); `notebooks/3.2_feature_extraction_filipa.ipynb` runs VGG16 first (02/12, Filipa). Implementation details: D3.9.
-- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11).
+- **In the code:** `src/models.py` (`build_feature_extractor(base="vgg16" | "mobilenetv2")`); `notebooks/3.2_feature_extraction_r2.ipynb` runs VGG16 first (02/12, R2). Implementation details: D3.9.
+- **Decided by:** proposed by R1 in the roadmap (30/11).
 - **Status:** open.
 
 ## Review of R1 (Data) · 02/12
 
-Review of Ana Carapinha's R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), against CLAUDE.md, the roadmap and the repo, by Filipa.
+Review of the R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), against CLAUDE.md, the roadmap and the repo, by R2.
 
-**Verdict:** R1 is complete for phases 1 and 2. Task 5.5 (dataset link in the report) is due in week 7. The data work is sound: a reproducible species rule, no strict leakage, the photographer leak measured, and the test set never used to evaluate a model. Ana also covered work beyond R1 (the four phase 2 runs, the error-analysis evidence, this log and the defense questions).
+**Verdict:** R1 is complete for phases 1 and 2. Task 5.5 (dataset link in the report) is due in week 7. The data work is sound: a reproducible species rule, no strict leakage, the photographer leak measured, and the test set never used to evaluate a model. R1 also covered work beyond the role (the four phase 2 runs, the error-analysis evidence, this log and the defense questions).
 
 | # | Finding | Fix | Where |
 |---|---|---|---|
@@ -329,9 +329,9 @@ Review of Ana Carapinha's R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), 
 | 9 | `data/README.md` hard-coded the owner's Drive path | Points to `setup()` and `make_datasets` | `data/README.md` |
 
 Left as they are, on purpose:
-- The paths hard-coded in `02_baseline_cnn.ipynb`'s own cells: it is Ana's notebook and the record of the phase 2 runs (CLAUDE.md rule 18). New notebooks use `src.config`.
+- The paths hard-coded in `02_baseline_cnn.ipynb`'s own cells: it is R1's notebook and the record of the phase 2 runs (CLAUDE.md rule 18). New notebooks use `src.config`.
 - The 23 MB `01_exploration.ipynb`: its image outputs are evidence for 1.6. Packaging is D5.4 (R4).
-- Ana's roadmap comment on D2.2 says "validation 55%" for `class_cnn_noreg`; the log says 54% (0.548). Ana to correct her own comment.
+- R1's roadmap comment on D2.2 says "validation 55%" for `class_cnn_noreg`; the log says 54% (0.548). R1 to correct that comment.
 
 ## Roadmap review of 02/12
 
@@ -340,8 +340,8 @@ Changes made to the roadmap after checking it against the assignment, the class 
 - Closed: D1.4, D2.1, D2.2, D2.3, D2.4, D3.5 and D5.3 (report language, already decided on 30/11). Tasks 1.1, 2.3, 2.4, 2.5 and 2.6 ticked.
 - New tasks: 2.7 (fix the shared code: `make_datasets` missing in `src/data.py`, two callback helpers, `DRIVE_DIR` overwritten at the end of `src/config.py`) and 4.7 (test on the full test set and on new photographers only).
 - D3.2: VGG16 no longer marked as not recommended. D4.1: "performance by number of photos" kept, but counting validation and test photos (training is balanced).
-- **Requested by:** Ana, on 02/12.
-- **Second update, 02/12 (Filipa, after the R1 review):** added D3.6 (reference CNN and its resolution) and D3.7 (common protocol for phase 3) to the roadmap for a vote; review notes on tasks 2.7, 3.1 and 3.2 and on D3.1/D3.2; file names updated (`DECISIONS.md`, `training_template.ipynb`).
+- **Requested by:** R2, on 02/12.
+- **Second update, 02/12 (R2, after the R1 review):** added D3.6 (reference CNN and its resolution) and D3.7 (common protocol for phase 3) to the roadmap for a vote; review notes on tasks 2.7, 3.1 and 3.2 and on D3.1/D3.2; file names updated (`DECISIONS.md`, `training_template.ipynb`).
 
 
 ## Phase 5 · Report and submission
@@ -360,17 +360,17 @@ Changes made to the roadmap after checking it against the assignment, the class 
 - **In the report:** `report/01_task_definition.md` (draft of 1.1, in English).
 - **Status:** closed on 30/11.
 
-### D5.4 What goes in the submission zip (R4, Inês)
+### D5.4 What goes in the submission zip (R4)
 - **Proposal:** source code (`src/`, `notebooks/` with their outputs, `requirements*.txt`, `README.md`, `DECISIONS.md`), `results/figures` and `results/tables`, the report as a PDF, and the dataset **link** (Zenodo record 10419064 + `data/selection.csv`, which lists every image used). No images, no model weights.
 - **Alternatives:** clear the notebook outputs (rejected: they are the evidence for every number in the report); include the 4.7 GB image zip (rejected: too large; the assignment asks for a link).
 - **Assumptions:** Moodle/Turnitin accepts a zip of ~25-30 MB (`01_exploration.ipynb` alone is 23 MB). **Not checked**: confirm the upload limit around 15/12, together with the Turnitin activity check. If it is too small, clear only `01_exploration`'s image outputs and say so in the README.
 - **Source:** assignment (delivery rules); "Submission and defense" above.
-- **Decided by:** proposed by Filipa (02/12) for Inês (R4/R5).
+- **Decided by:** proposed by R2 (02/12) for R4/R5.
 - **Status:** open.
 
 ---
 
-## Report kit (for R5, Inês)
+## Report kit (for R5)
 
 Everything the report needs, in one place. The report has 5 pages (Arial 11), annexes are not read, and every number must come from a logged run or a notebook output (CLAUDE.md rule 23).
 

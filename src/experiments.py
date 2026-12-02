@@ -6,7 +6,7 @@ import pandas as pd
 
 
 def log_experiment(log_path, **row):
-    # e.g. log_experiment(path, model='baseline_cnn', author='Ana', epochs=30, val_macro_f1=0.41)
+    # e.g. log_experiment(path, model='baseline_cnn', author='R1', epochs=30, val_macro_f1=0.41)
     row = {'date': datetime.now().strftime('%Y-%m-%d %H:%M'), **row}
     df = pd.DataFrame([row])
     if os.path.exists(log_path):
