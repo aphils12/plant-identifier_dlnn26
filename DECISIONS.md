@@ -2,16 +2,23 @@
 
 One entry per decision, with its code from the [roadmap](https://claude.ai/artifact/GZKvb4BC4n3HCWbRpXnCjW) (D0.1, D1.5, …). It is the basis for the report and the oral defense: every member must be able to explain the reason behind each choice.
 
+**Rule:** every decision and every assumption goes here, in the same session it is made, including small ones (a hyperparameter, a dropped experiment, a change of plan) and decisions that reverse an earlier one. Never delete an entry: if a decision changes, add a new entry or a dated line under the old one, so the history of *why* stays visible for the defense.
+
 To add a decision, copy the template:
 
 ```markdown
 ### Dx.y Title
 - **Decision:** what was chosen.
-- **Alternatives:** what was left out.
+- **Alternatives:** what was left out, and why each was rejected.
 - **Why:** the arguments, with numbers whenever possible.
+- **Assumptions:** what we take as true without having checked it (or what would make us reopen the decision).
+- **Source:** class and slide (e.g. CNNs_TF2 slide 111), assignment section, notebook or results file the argument comes from.
 - **In the code:** file or notebook where the decision is applied.
+- **Decided by:** who proposed it and who closed it.
 - **Status:** closed on dd/mm, or open.
 ```
+
+Older entries (before 02/12) may lack the Assumptions, Source or Decided by fields; fill them in when you touch the entry.
 
 ---
 
@@ -110,14 +117,18 @@ Checked in `src/data.py` and in `notebooks/01a_metadata_exploration.ipynb` (sect
 - **Species choice:** the rule uses the number of validation and test photos, but not their content nor any model's performance, so it is not leakage.
 
 ### D1.4 Main metric
-- **Proposal:** macro-F1, with top-1 and top-5 accuracy; inference time and parameter count as secondary metrics.
+- **Decision:** macro-F1, with top-1 and top-5 accuracy; inference time and parameter count as secondary metrics.
 - **Why:** validation and test are not balanced (from 111 to 766 test photographs per species), and accuracy would be dominated by the species with the most photographs. Macro-F1 gives every species the same weight. Top-5 measures real usefulness, because apps show a list of likely species. **Common-sense baseline** (workflow from the W3 class): with 20 classes, guessing at random gives 5% accuracy and 25% top-5. Any model must be well above this to show it has learned.
 - **In the code:** `notebooks/02_baseline_cnn.ipynb` computes macro-F1, accuracy, top-5, the confusion matrix and inference time, and records the parameter count.
-- **Status:** open.
+- **Alternatives:** accuracy only (rejected: dominated by the largest species); macro-averaged per-species accuracy + top-5 (simpler to explain, but F1 also penalizes false positives).
+- **Assumptions:** that the test set keeps its official imbalance (111 to 766 photos per species); that top-5 reflects how identification apps are really used.
+- **Source:** assignment ("Evaluation measure(s)": accuracy, but memory or running time could also be considered); Class_3_MLfundamentals slide 35 (choose the metric; beat a common-sense baseline).
+- **Decided by:** proposed in the roadmap and implemented by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
+- **Status:** closed on 02/12.
 
 ## Phase 2 · Pipeline and baseline
 
-The four decisions are still open in the roadmap. For each one, we note what the code does at the moment.
+The four decisions were closed in the roadmap review of 02/12, each with the option the code already applies.
 
 ### Alignment with the classes (CNN, slides 92 to 108)
 
@@ -161,26 +172,74 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 **Proposal:** `baseline_cnn` stays as the reference from-scratch CNN to compare with the pretrained models of phase 3.
 
 ### D2.1 Train / validation / test split
+- **Decision:** official Pl@ntNet split, filtered to the 20 species.
+- **Alternatives:** a new stratified 70/15/15 split (rejected: loses comparability with published results and adds leakage risk); k-fold (rejected: multiplies training time by k; the class presents it for small datasets).
 - **In the code:** official split, filtered to the 20 species (the suggested option). Checked in `src/data.py`: no image and no observation (`PN_observation_id`) appears in two splits. The test set is used only once, at the end.
-- **Status:** open.
+- **Assumptions:** each observation has one image (checked); the remaining risk is the same photographer in train and test, handled by the "new photographers only" test (see "Data leakage").
+- **Source:** Class_3_MLfundamentals slides 5–7 (why validation and test are separate; tuning on validation leaks information), slide 16 (redundancy between splits), slides 10–14 (k-fold for little data).
+- **Decided by:** proposed and checked by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
+- **Status:** closed on 02/12.
 
 ### D2.2 Data augmentation
-- **In the code:** the class transformations (40° rotation, shifts and zoom of 0.2, horizontal flip), as Keras layers, in training only. To show the effect, the same network is also trained without augmentation (`regularize = False`), as in class.
-- **Status:** open.
+- **Decision:** light augmentation as Keras `Random*` layers, in training only (flip, small rotation, zoom 0.2) for the reference model; the class transformations are kept only for the `class_cnn` comparison runs.
+- **Alternatives:** the class's strong augmentation for every model (rejected: `class_cnn` underfit, macro-F1 0.579 vs 0.662); no augmentation (rejected: `class_cnn_noreg` overfit, 95% train vs 54% validation); offline augmentation (rejected: disk use and leakage risk).
+- **In the code:** the class transformations (40° rotation, shifts and zoom of 0.2, horizontal flip), as Keras layers, in training only. To show the effect, the same network is also trained without augmentation (`regularize = False`), as in class. `baseline_cnn` uses the lighter version.
+- **Assumptions:** the class's strong augmentation was tuned for 2,000 cats-and-dogs images; with ~20,000 training photos there is less overfitting to fight.
+- **Source:** CNNs_TF2 slides 102–106 (augmentation against overfitting; it only remixes existing information, so it is combined with Dropout); Class_3_MLfundamentals slide 22 (more data is the best remedy); "Validation results" above.
+- **Decided by:** tested by Ana Carapinha (30/11); closed in the roadmap review of 02/12.
+- **Status:** closed on 02/12.
 
 ### D2.3 Baseline
+- **Decision:** the class CNN (4 convolutional blocks, Dense(512)) as the class reference, plus a lighter variant; `baseline_cnn` (macro-F1 0.662 on validation) is the from-scratch reference that the pretrained models must beat.
+- **Alternatives:** a small 2–3 block CNN (the roadmap's original suggestion); a classical model (rejected: needs hand-made features); only the published result (rejected: shows nothing of our pipeline).
 - **In the code:** the class CNN, with 4 convolutional blocks and Dense(512). The roadmap suggested 2 to 3 blocks, but following the class network lets us compare with what was taught and justify each layer.
-- **Status:** open.
+- **Assumptions:** that the validation set has not been overused for this choice (4 runs).
+- **Source:** Class_3_MLfundamentals slide 35 (workflow: beat a baseline, build a model that overfits, then regularize); CNNs_TF2 slides 91–109 (the class network).
+- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
+- **Status:** closed on 02/12.
 
 ### D2.4 Image resolution
 - **Proposal:** 150 × 150 for from-scratch CNNs, as in class; 224 × 224 for pretrained models, the native input of VGG16 and the one used in the class's `GRAD_CAM.py`; for the final model, compare 150 with 224 to show the trade-off between accuracy and efficiency.
+- **Decision:** the proposal above.
+- **Alternatives:** 224 for everything (the roadmap's original suggestion); 128 for speed.
 - **In the code:** 150 × 150 in `02_baseline_cnn`. `IMG_SIZE = 224` in `src/config.py` is kept for the pretrained models.
+- **Assumptions:** that the 150 vs 224 comparison fits in the GPU time before 11/12; if not, it becomes one sentence in the report. Most source images are 675 × 900 (`01_exploration`).
+- **Source:** CNNs_TF2 slides 91–97 (150 × 150 in the class example); CNNs_TF2 slide 117 and `GRAD_CAM.py` (VGG16 at 224 × 224).
+- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
+- **Status:** closed on 02/12.
+
+## Phase 3 · Modelling
+
+### D3.5 Class imbalance
+- **Decision:** no class weights or oversampling: the training set is already balanced by the 1,000-photo cap (885 to 1,000 per species, at most 1.13×). The imbalance that remains, in validation and test (111 to 766), is handled with macro-F1 (D1.4).
+- **Alternatives:** class weights (the roadmap's original suggestion, written before the cap); oversampling (risk of memorizing rare photos); focal loss (one more hyperparameter).
+- **Why:** with a balanced training set, weighting the loss would change almost nothing.
+- **Assumptions:** the 1,000-photo cap stays; if it changes, this decision reopens. Roadmap task 3.7 becomes optional.
+- **Source:** D1.5 (cap) and D1.4 (macro-F1); `data/README.md` (counts per species).
+- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11); closed in the roadmap review of 02/12.
+- **Status:** closed on 02/12.
+
+### D3.2 Pretrained model
+- **Proposal:** VGG16 (the class network) and MobileNetV2 (light), compared: heavy vs light gives the accuracy vs efficiency trade-off the assignment asks for.
+- **Alternatives:** MobileNetV2 or EfficientNetB0 only (not taught in class); ResNet50 (the class calls ResNet "the default choice in practice", CNNs_TF2 slide 80; used in the Pl@ntNet-300K paper).
+- **Assumptions:** there is GPU time for two models before 7/12; if not, VGG16 stays, because the phase 4 Grad-CAM uses it.
+- **Source:** CNNs_TF2 slides 110–113 (feature extraction, then fine-tuning) and 117; `GRAD_CAM.py` (VGG16, `block5_conv3`).
+- **Decided by:** proposed by Ana Carapinha in the roadmap (30/11).
 - **Status:** open.
+
+## Roadmap review of 02/12
+
+Changes made to the roadmap after checking it against the assignment, the class slides and the repo (details in each roadmap item's "Revisão 02/12" box):
+- Defense date corrected to 4 January 2027, 18:00, Teams (it said February).
+- Closed: D1.4, D2.1, D2.2, D2.3, D2.4, D3.5 and D5.3 (report language, already decided on 30/11). Tasks 1.1, 2.3, 2.4, 2.5 and 2.6 ticked.
+- New tasks: 2.7 (fix the shared code: `make_datasets` missing in `src/data.py`, two callback helpers, `DRIVE_DIR` overwritten at the end of `src/config.py`) and 4.7 (test on the full test set and on new photographers only).
+- D3.2: VGG16 no longer marked as not recommended. D4.1: "performance by number of photos" kept, but counting validation and test photos (training is balanced).
+- **Requested by:** Ana, on 02/12.
 
 
 ## Phase 5 · Report and submission
 
-### Report language
+### D5.3 Report language
 - **Decision:** English.
 - **Why:** the assignment and the classes are in English, and one of the grading criteria is *"quality of the report and language adequacy"*. The notebooks and the code are already in English.
 - **Assignment rules:** at most 5 pages (Arial 11). Annexes are **not considered**, so everything that counts must fit in the 5 pages. There is no need to explain what a CNN is. A single zip with the group number (for example, `GROUP 4.zip`).
