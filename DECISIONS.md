@@ -4,6 +4,8 @@ One entry per decision, with its code from the [roadmap](https://claude.ai/artif
 
 **Rule:** every decision and every assumption goes here, in the same session it is made, including small ones (a hyperparameter, a dropped experiment, a change of plan) and decisions that reverse an earlier one. Never delete an entry: if a decision changes, add a new entry or a dated line under the old one, so the history of *why* stays visible for the defense.
 
+**This is the only place for decisions** (since 02/12, requested by R2). `README.md` only has context: goal, team, index, dataset, species, repository structure and work environment. The decision table it had (22/11) was removed; its content is in D1.3, D1.4, D1.5 (and "Decisions linked to D1.5") and D2.1.
+
 To add a decision, copy the template:
 
 ```markdown
@@ -98,6 +100,7 @@ Older entries (before 02/12) may lack the Assumptions, Source or Decided by fiel
 | Organs | Flower, leaf, fruit, whole plant and bark. Exclude `other`, `branch`, `scan` and `none` | The error analysis compares only flower with leaf: the test set has 4,643 flower and 2,350 leaf photographs, but only 144 fruit, 77 whole plant and 36 bark |
 | Backgrounds (task 1.6) | Check with Grad-CAM, in phase 4, whether the network looks at the plant or at the background | In a sample of 100 training photos (5 per species), the background dominates in 33 and there are several plants in 13. The background dominates more in flower photos (39%) than in leaf photos (26%), and in the *Petrosedum* pair (7 of 10). Possible shortcuts: 7 of 10 *Tradescantia* in a pot or indoors, and the 3 *Cucurbita* fruits photographed indoors (`01_exploration`, `results/tables/background_check.csv`) |
 | Evaluation | Full test set and a test set with new photographers only | 10.6% of the test photographs are from people who also have photographs of the same species in training (up to 23.4% for *Cucurbita maxima*) |
+| Extension | Unknown-species detection: optional, only at the end and only if the base model is ready by ~11/12 | Not recorded on 22/11; presumably so it does not delay the required work [Inferred]. Decided on 22/11; moved here from `README.md` on 02/12 |
 
 ### Data leakage
 
@@ -367,6 +370,21 @@ Changes made to the roadmap after checking it against the assignment, the class 
 - **Source:** assignment (delivery rules); "Submission and defense" above.
 - **Decided by:** proposed by R2 (02/12) for R4/R5.
 - **Status:** open.
+
+### D5.5 How the teacher reproduces the results (on the roadmap for a vote; R4/R5)
+- **Context:** as of 02/12, the teacher could not run the notebooks from the zip alone, for three reasons:
+  1. **Data:** the images are in the group's private Drive folder. The public route exists but is not documented: `00_download_data.ipynb` downloads only our 20 species from Zenodo into the runner's own `MyDrive/plantnet_dlnn26`, and `src/config.py` falls back to exactly that folder.
+  2. **Code:** every notebook clones `main` from GitHub, not the code in the zip. If `main` changes after 18/12, the teacher runs different code from the graded one; if the repo is private, the clone fails.
+  3. **Never tested:** no notebook has been run from scratch by someone who did not write it (roadmap task 5.4).
+- **Options:**
+  1. ★ **Tag the submitted version and document a "Reproduce from scratch" path.** Tag the submitted commit `v1.0-submission`; notebooks clone that tag (`git clone -b v1.0-submission …`); `data/README.md` gets a short section, linked from the Colab guidelines in `README.md`: (a) open `00_download_data.ipynb` in Colab and run it once (subset into your own Drive), (b) open any numbered notebook, `Runtime > T4 GPU`, run all. The repo stays public, or the teacher is added as a collaborator. Then one member who did not write a notebook runs the path end to end (task 5.4).
+  2. **Self-contained zip:** the notebooks use the `src/` folder shipped in the zip (uploaded to Drive) instead of cloning. No GitHub dependency, but one more manual step for the teacher and more code to change.
+  3. **No reproduction path:** the saved notebook outputs are the evidence. Least work, but the teacher cannot check any number.
+- **Assumptions:** the teacher runs on Colab with a Google account and ~5 GB of free Drive space (4.7 GB subset zip). The time `00_download_data.ipynb` takes has not been measured. Whether the assignment requires the code to run is not stated: it asks for "source code" and a dataset link.
+- **Source:** assignment (delivery rules); `data/README.md` ("no need to run 00_download_data again", true for the group, not for the teacher); `src/config.py` (`_find_drive_dir` fallback); roadmap tasks 5.4 and 5.7.
+- **Decided by:** proposed by R2 (02/12) for R4/R5.
+- **Changed on 02/12 (R2):** option 1 first put the "Reproduce from scratch" section in the root `README.md`; it now goes in `data/README.md`, which already explains the data download and "no need to run 00 again". The root README only links to it. Cost: one more click for the teacher.
+- **Status:** open (roadmap vote).
 
 ---
 
