@@ -1,4 +1,4 @@
-# Só o que o Colab não traz (por agora, nada: o Colab já tem tudo o que o treino usa).
-# NÃO instalar aqui tensorflow nem keras: reinstalá-los por cima dos do Colab
-# pode partir o suporte da GPU. As versões do Colab são registadas por
-# src.colab.check_gpu() no início de cada notebook.
+# Only what Colab does not ship with (for now, nothing: Colab already has everything training uses).
+# Do NOT install tensorflow or keras here: reinstalling them over Colab's
+# versions can break GPU support. Colab's versions are logged by
+# src.colab.check_gpu() at the start of each notebook.

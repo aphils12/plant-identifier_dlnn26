@@ -1,4 +1,8 @@
-"""Callbacks used by all the models."""
+"""Legacy callbacks, kept only for the phase 2 runs of 02_baseline_cnn.ipynb.
+
+New runs use src.train.make_callbacks (D2.6): same EarlyStopping, ModelCheckpoint and
+ReduceLROnPlateau settings by default, plus BackupAndRestore and CSVLogger.
+"""
 from tensorflow import keras
 
 

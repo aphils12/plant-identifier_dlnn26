@@ -1,9 +1,9 @@
-# Dados: grandes demais para o git. Só ficam o README e as pastas vazias.
+# Data: too large for git. Only the README and the empty folders are kept.
 data/*
 !data/README.md
 !data/selection.csv
 
-# Modelos treinados, checkpoints e logs de treino
+# Trained models, checkpoints and training logs
 models/*
 !models/.gitkeep
 checkpoints/
@@ -16,7 +16,7 @@ logs/
 runs/
 wandb/
 
-# Arquivos (o dataset e o ZIP de entrega não vão para o git)
+# Archives (the dataset and the submission ZIP do not go into git)
 *.zip
 *.rar
 
@@ -25,20 +25,23 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
-# Ambientes virtuais
+# Virtual environments
 .venv*/
 venv/
 env/
 
-# Credenciais (ex.: kaggle.json)
+# Credentials (e.g. kaggle.json)
 kaggle.json
 .env
 
-# Sistema e editores
+# OS and editors
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 
-# Material da cadeira (não versionar)
+# Course material (do not version)
 GUIAO_PROJETO_DL.md
+
+# Claude Code project instructions (local only)
+CLAUDE.md
