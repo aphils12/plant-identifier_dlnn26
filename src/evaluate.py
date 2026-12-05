@@ -73,33 +73,62 @@ def summary(res, digits=3):
 
 
 def plot_history(log, title='', path=None):
-    """Loss, accuracy and top-5 curves from the CSVLogger file (or a History.history dict)."""
-    import matplotlib.pyplot as plt
+    """Loss, accuracy and top-5 curves from the CSVLogger file (or a History.history dict).
 
+    Style (src/plots.py, IBCS): validation dark (the series that matters), train light grey
+    (the reference), direct labels instead of a legend, and the best validation epoch
+    highlighted in NOVA blue.
+    """
+    import matplotlib.pyplot as plt
+    from src import plots
+
+    plots.use_style()
     log = pd.DataFrame(log)
-    epochs = log['epoch'] + 1 if 'epoch' in log else range(1, len(log) + 1)
+    epochs = np.asarray(log['epoch'] + 1 if 'epoch' in log else range(1, len(log) + 1))
     metrics_ = [m for m in ('loss', 'accuracy', 'top5') if m in log]
-    fig, axes = plt.subplots(1, len(metrics_), figsize=(5 * len(metrics_), 4))
+    fig, axes = plt.subplots(1, len(metrics_), figsize=(4.5 * len(metrics_), 3.4))
     for ax, m in zip(np.atleast_1d(axes), metrics_):
-        ax.plot(epochs, log[m], 'o', label='train (with augmentation and dropout)')
-        ax.plot(epochs, log[f'val_{m}'], '-', label='validation')
-        ax.set_title(f'{title} {m}'.strip())
+        tr, va = log[m].to_numpy(), log[f'val_{m}'].to_numpy()
+        ax.plot(epochs, tr, 'o', color=plots.LIGHT, markersize=3)
+        ax.plot(epochs, va, '-', color=plots.DARK, linewidth=1.8)
+        plots.label_end(ax, epochs[-1], tr[-1], 'train*', plots.MID)
+        plots.label_end(ax, epochs[-1], va[-1], 'validation', plots.DARK)
+        best = int(np.argmin(va) if m == 'loss' else np.argmax(va))
+        ax.plot(epochs[best], va[best], 'o', color=plots.HIGHLIGHT, markersize=6, zorder=3)
+        ax.annotate(f'best {va[best]:.3f}\nepoch {epochs[best]}', xy=(epochs[best], va[best]),
+                    xytext=(0, 10 if m == 'loss' else -24), textcoords='offset points',
+                    ha='center', color=plots.HIGHLIGHT, fontsize=8)
+        ax.set_title(f'{title} | {m}'.strip(' |'))
         ax.set_xlabel('epoch')
-        ax.legend()
+        ax.margins(x=0.02)
+    fig.text(0.01, -0.02, '* train is measured with augmentation and dropout active',
+             fontsize=8, color=plots.AXIS)
     fig.tight_layout()
     if path:
-        fig.savefig(path, dpi=150)
+        fig.savefig(path)
     return fig
 
 
 def plot_confusion(cm, class_names, title='Confusion matrix (validation)', path=None):
+    """Counts in greys (IBCS: no rainbow scale); the sister-species cells (label i vs i ^ 1,
+    D1.5) are outlined in NOVA blue, because sister errors are the project's key error type."""
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+    from src import plots
 
+    plots.use_style()
     fig, ax = plt.subplots(figsize=(12, 12))
     ConfusionMatrixDisplay(cm, display_labels=class_names).plot(
-        ax=ax, xticks_rotation=90, colorbar=False)
-    ax.set_title(title)
+        ax=ax, xticks_rotation=90, colorbar=False, cmap=plots.GREYS)
+    for i in range(len(class_names)):
+        j = i ^ 1
+        if j < len(class_names):
+            ax.add_patch(Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False,
+                                   edgecolor=plots.HIGHLIGHT, linewidth=2))
+    ax.set_title(f'{title}  |  blue: sister species')
+    ax.set_xlabel('predicted species')
+    ax.set_ylabel('true species')
     fig.tight_layout()
     if path:
-        fig.savefig(path, dpi=150)
+        fig.savefig(path)
     return fig
