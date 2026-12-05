@@ -11,7 +11,18 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-IN_COLAB = importlib.util.find_spec("google.colab") is not None
+
+
+def _in_colab():
+    # find_spec("google.colab") raises ModuleNotFoundError, instead of returning None,
+    # when no "google" package is installed at all (a local Python without TensorFlow).
+    try:
+        return importlib.util.find_spec("google.colab") is not None
+    except ModuleNotFoundError:
+        return False
+
+
+IN_COLAB = _in_colab()
 
 # --- Data (see DECISIONS.md, D1.5) ----------------------------
 SPECIES = [4, 3, 112, 225, 84, 171, 200, 202, 190, 15, 11, 406, 47, 46, 60, 186, 35, 243, 310, 366]

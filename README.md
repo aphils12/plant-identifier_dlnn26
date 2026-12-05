@@ -6,12 +6,35 @@ Design choices and their justification are in [`DECISIONS.md`](DECISIONS.md), no
 
 ## Index
 
-- [Goal](#goal)
-- [Team](#team)
-- [Dataset](#dataset)
-- [The 20 species](#the-20-species)
-- [Repository structure](#repository-structure)
-- [Work environment](#work-environment)
+Everything in the project, and where to find it. The folder tree is in [Repository structure](#repository-structure).
+
+| Topic | What | Where |
+|---|---|---|
+| **Start here** | Goal, team, dataset, species | [Goal](#goal), [Team](#team), [Dataset](#dataset), [The 20 species](#the-20-species) |
+| | Set up your computer and Google Colab | [Work environment](#work-environment) |
+| **Planning** | Tasks, calendar and votes | [Roadmap](https://claude.ai/artifact/GZKvb4BC4n3HCWbRpXnCjW) |
+| | Decision log, assumptions, defense questions | [`DECISIONS.md`](DECISIONS.md) |
+| **Data** | Subset, photos per species, how to load it | [`data/README.md`](data/README.md) |
+| | List of every image used, with its split | [`data/selection.csv`](data/selection.csv) |
+| | Images, checkpoints, models and logs | [Group Drive folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG) |
+| | Interactive metadata exploration | [Pl@ntNet-300K Explorer](https://claude.ai/artifact/9nGUrwgrk4SbpkEgSeS6nr) |
+| **Notebooks** | Download the subset from Zenodo | [`00_download_data`](notebooks/00_download_data.ipynb) |
+| | Image exploration of the subset | [`01_exploration`](notebooks/01_exploration.ipynb) |
+| | Metadata exploration of the full dataset | [`01a_metadata_exploration`](notebooks/01a_metadata_exploration.ipynb) |
+| | From-scratch CNNs (phase 2) | [`02_baseline_cnn`](notebooks/02_baseline_cnn.ipynb) |
+| | Own model with regularization (task 3.1) | [`3.1_own_model_r2`](notebooks/3.1_own_model_r2.ipynb) |
+| | Transfer learning: feature extraction (task 3.2) | [`3.2_feature_extraction_r2`](notebooks/3.2_feature_extraction_r2.ipynb) |
+| | Template for new experiments | [`training_template`](notebooks/training_template.ipynb) |
+| **Code** | Paths and hyperparameters | [`src/config.py`](src/config.py) |
+| | Colab session setup | [`src/colab.py`](src/colab.py) |
+| | Species selection and image pipeline | [`src/data.py`](src/data.py) |
+| | Architectures | [`src/models.py`](src/models.py) |
+| | Training callbacks | [`src/train.py`](src/train.py) (phase 2 only: [`src/callbacks.py`](src/callbacks.py)) |
+| | Metrics and efficiency measures | [`src/evaluate.py`](src/evaluate.py) |
+| | Experiment log | [`src/experiments.py`](src/experiments.py) |
+| **Results** | Figures and tables | [`results/figures/`](results/figures), [`results/tables/`](results/tables) |
+| **Report** | Task definition (draft) | [`report/01_task_definition.md`](report/01_task_definition.md) |
+| **Dependencies** | On your computer, on Colab | [`requirements.txt`](requirements.txt), [`requirements-colab.txt`](requirements-colab.txt) |
 
 ## Goal
 
