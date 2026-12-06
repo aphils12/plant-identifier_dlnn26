@@ -31,6 +31,15 @@ Older entries (before 02/12) may lack the Assumptions, Source or Decided by fiel
 - **Alternatives:** a shared Drive or OneDrive folder; Kaggle Notebooks.
 - **Why:** the commit history shows each member's contribution, which matters because grades are individual. Colab opens notebooks directly from GitHub.
 - **Status:** closed on 22/11.
+- **05/12 addendum (when to use a branch):**
+  - *Decision:* code (`src/`, `requirements*.txt`, the code cells of shared notebooks) goes through a short branch and a PR, merged **the same day** if possible, and the branch is deleted right after the merge. Outputs only (re-running a notebook without changing its code) and documentation (`DECISIONS.md`, `README.md`, `data/README.md`) may be committed directly to `main`.
+  - *Alternatives:* (a) every change through a PR (the rule in CLAUDE.md until today), rejected because branches piled up and, for outputs and documentation, the review protects nothing; (b) everything directly on `main`, rejected because Colab clones `main` (the first cell of every notebook), so a bug in `src/` would reach every member's session at once, unseen.
+  - *Why:* from 02/12 to 05/12, `chore/translate-to-english` stayed 8 commits ahead of `main` without a PR. The notebooks on Colab cloned the old `main`, so `01_exploration` (`from src import plots`) and, potentially, 3.1 and 3.2 (`make_datasets`, `make_callbacks`) failed. The trouble came from a long-lived branch, not from branches as such. Merged as PR #3 on 05/12.
+  - *Assumptions:* commits directly on `main` still show who did what (the author is in each commit), so D0.1's reason holds; a PR additionally records who approved the change, useful in the defense; members pull before committing to `main`, to avoid conflicts in notebook outputs.
+  - *Housekeeping:* delete merged branches (GitHub "Delete branch" button on the PR; locally `git branch -d <branch>` and `git fetch --prune`), or turn on Settings > General > "Automatically delete head branches".
+  - *Source:* this session's Colab errors (05/12); CLAUDE.md rule 20 was marked [Inferred], not a group decision.
+  - *Decided by:* proposed by R? on 05/12 (with Claude); to confirm with the group.
+  - *Status:* open (proposal, 05/12).
 
 ### D0.2 Framework
 - **Decision:** TensorFlow 2 / Keras.
@@ -174,6 +183,12 @@ With the fixed learning rate, `class_cnn` reached 0.634 accuracy and 0.579 macro
 
 For `class_cnn` (fixed learning rate), 26.0% of the errors are with the sister species (690 of 2,650; `02_baseline_cnn`, cell "How many errors are with the other species of the same genus?"), against 32.6% for `baseline_cnn`.
 
+- **06/12 addendum (re-run of `class_cnn`, 05/12):** `class_cnn` (fixed learning rate) was run again on 05/12 with the same code, seed 42 and settings (row 5 of `experiments.csv`, logged at 23:08). It stopped at **84 epochs** instead of 58 and reached accuracy **0.651**, macro-F1 **0.604**, top-5 0.933, 0.28 ms per image. Sister-species errors: 30.2% (763 of 2,530). Flowers 0.730, leaves 0.515. The saved outputs of `02_baseline_cnn.ipynb` now show this run. The 30/11 numbers in the table above stay valid as that run's record (row 4 of `experiments.csv`). `results/figures/class_cnn_*` were not regenerated in this commit, so they still show the 30/11 run.
+  - *What it means:* same code and seed, +0.025 macro-F1. The likely cause is GPU non-determinism: small numeric differences change the trajectory, so `EarlyStopping` fired 26 epochs later [Inferred: not tested]. It supports the 30/11 diagnosis (the class CNN underfits and was still learning when stopped), and it is a first warning that one run per configuration has noise of a few F1 points (see A7 and D3.8).
+  - *Which number the report uses:* to decide (R3/R5). Proposal: keep the 30/11 run as the phase 2 record, and cite the 05/12 run only as evidence of run-to-run variation. Do not pick the better one because it is better.
+  - *Source:* `02_baseline_cnn.ipynb` outputs (cells 8, 12, 14, 15, 17), 05/12.
+  - *Recorded by:* R? (with Claude), 06/12.
+
 The class's regularization was designed for 2,000 images of cats and dogs. With 20,000 images there is less risk of overfitting, and lighter augmentation with a larger learning rate gives better results. `class_cnn_noreg` does not need to be rerun without `ReduceLROnPlateau`: the best epoch was 10, before the learning rate was reduced.
 
 **Proposal:** `baseline_cnn` stays as the reference from-scratch CNN to compare with the pretrained models of phase 3.
@@ -226,6 +241,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **In the code:** `src/data.py` (`load_selection`, `class_names`, `make_datasets`); `data/README.md`, "How to use it".
 - **Decided by:** R2, in the R1 review (02/12). Task 2.7 belongs to R4: to confirm on Colab.
 - **Status:** applied on 02/12; to confirm on the first Colab run.
+- **06/12 update: confirmed.** The first Colab run through `make_datasets` (task 3.1, `VARIANT = "reference"`, 06/12, T4) reproduced `baseline_cnn`: macro-F1 **0.662** (same as the reference), accuracy 0.716 (0.713), top-5 0.945 (0.947), sister-species errors 32.1% (32.6%), 34 epochs (33). The moved pipeline is equivalent to the notebook's. R4 can tick task 2.7 in the roadmap. *Source:* `notebooks/3.1_own_model_r2.ipynb` outputs; `experiments.csv` row 6.
 
 ### D2.6 One callback helper
 - **Decision:** every new run uses `src.train.make_callbacks(run_name)`: `BackupAndRestore`, `ModelCheckpoint` (best by `val_loss`), `CSVLogger`, `EarlyStopping` (patience 10, `restore_best_weights`) and `ReduceLROnPlateau` (factor 0.5, patience 3). These defaults are the ones `baseline_cnn` was trained with, so a phase 3 run that changes one thing compares cleanly with it. `src.callbacks.get_callbacks` stays, marked legacy, only so the four phase 2 runs remain reproducible.
@@ -281,6 +297,10 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **In the code:** `src/models.py` (`build_own_cnn`); `notebooks/3.1_own_model_r2.ipynb`.
 - **Decided by:** R2, 02/12.
 - **Status:** open until the runs; closes with the result.
+- **06/12 result, run 1 of 3 (`3.1_own_cnn_reference_r2`, T4, float32):** accuracy 0.716, macro-F1 **0.662**, top-5 0.945, sister-species errors 32.1%, 0.391 ms per image, 1,229,396 parameters, 34 epochs. Flowers 0.810, leaves 0.552. Worst F1: *Cucurbita maxima* 0.302, *Calendula arvensis* 0.322, *Petrosedum rupestre* 0.391, *C. pepo* 0.404, *P. sediforme* 0.522. Train accuracy at the last epoch 0.782 vs val 0.715, so the ~7-point gap that L2 should narrow is confirmed.
+  - *Run-to-run noise (A7):* for `baseline_cnn` the re-run moved macro-F1 by 0.000. For `class_cnn` it moved by +0.025 (see "Validation results", 06/12 addendum). With one seed per configuration, treat differences under ~0.03 macro-F1 as possibly noise [Inferred threshold, from these two pairs only].
+  - *Next:* `VARIANT = "l2"`, then `"l2_small"`, each compared with this run.
+  - *Source:* `notebooks/3.1_own_model_r2.ipynb` outputs (cells 8, 12, 13).
 
 ### D3.9 How feature extraction is implemented (task 3.2, R2)
 - **Proposal:**
