@@ -111,6 +111,21 @@ def class_names(sel, species_ids=None):
     return [names[s] for s in species_ids]
 
 
+def seen_photographer(sel, frame):
+    """True for each row of `frame` whose author also has train photos of the same species.
+
+    The partial leak of D1.5 ("Evaluation"): same person, possibly the same plant, place or
+    camera. Same definition as 01a_metadata_exploration (cells 17, 36, 40): 11.2% of val and
+    10.6% of test. `sel` is the full selection (to read the train split); `frame` is the split
+    being evaluated, e.g. make_datasets(...).frames['test'], so the mask lines up with predict.
+    Task 4.7 reports the test set twice: all photos, and photos where this is False.
+    """
+    train = sel[sel['split'] == 'train']
+    pairs = set(zip(train['species_id'], train['author']))
+    return pd.Series([(s, a) in pairs for s, a in zip(frame['species_id'], frame['author'])],
+                     index=frame.index, name='seen_photographer')
+
+
 def make_datasets(img_size=config.IMG_SIZE, batch_size=config.BATCH_SIZE, splits=('train', 'val'),
                   sel=None, seed=config.SEED, cache=True, allow_test=False):
     """One tf.data.Dataset per split, as a dict: {'train': ..., 'val': ...}.

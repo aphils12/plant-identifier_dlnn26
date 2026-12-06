@@ -274,6 +274,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
   2. Keep `baseline_cnn` at 180 px as the reference and state the resolution difference in the report. No extra run, but a weaker comparison.
   3. Retrain at 150 px, as D2.4 literally says for scratch CNNs. Matches the class, but still differs from 224.
 - **Assumptions:** the 3.1 runs stay at 180 px (they compare with the 180 px reference, so they are clean either way).
+- **06/12 note (how to run option 1):** no notebook has this run yet. The smallest change is in R2's `3.1_own_model_r2.ipynb`: add `"reference_224": 0.0` to `VARIANTS` and set `IMG_SIZE = 224 if VARIANT == "reference_224" else 180`. `RUN_NAME` then becomes `3.1_own_cnn_reference_224_r2`. Not edited, because it is R2's notebook (CLAUDE.md rule 18). Estimated cost: ~25 min of T4 (1.55× the 15.4 min of the 180 px run; estimate, not measured).
 - **Source:** D2.4; CLAUDE.md rule 15 and checklist §6.2 (one change at a time against a named reference).
 - **Decided by:** proposed by R2 (02/12).
 - **Status:** open (roadmap vote).
@@ -334,6 +335,84 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **In the code:** `src/models.py` (`build_feature_extractor(base="vgg16" | "mobilenetv2")`); `notebooks/3.2_feature_extraction_r2.ipynb` runs VGG16 first (02/12, R2). Implementation details: D3.9.
 - **Decided by:** proposed by R1 in the roadmap (30/11).
 - **Status:** open.
+
+### Phase 3 gaps found on 06/12 (proposals below, for a vote in the roadmap)
+
+A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code. Tasks 3.3 to 3.6 had no code and no recorded decision, and 3.6 (the only use of the test set) is where a mistake costs the most. The entries D3.3, D3.4 and D3.10 to D3.13 and D4.3 below are **proposals**. Each one is on the roadmap with its options. The code exists so the group can vote on something concrete, but **nothing in it is final until the vote**.
+
+| Gap | Proposal | Code (06/12, not run yet) |
+|---|---|---|
+| No fine-tuning code or settings (3.3) | D3.10 | `src/models.py` (`prepare_fine_tuning`, `find_base`); `notebooks/3.3_fine_tuning_r3.ipynb` |
+| No test evaluation, no "new photographers" subset (3.6, 4.7) | D3.11 | `src/data.py` (`seen_photographer`); `src/evaluate.py` (`final_test_evaluation`); `notebooks/3.6_final_evaluation_r3.ipynb` |
+| No file size or batch-1 latency (3.5) | D3.12 | `src/evaluate.py` (`file_size_mb`, `latency_ms`); `notebooks/3.5_efficiency_r4.ipynb` |
+| No rule for near-ties when choosing the final model | D3.13 | the selection cells of the 3.6 notebook |
+| D3.3 and D3.4 only in the roadmap, not here | D3.3, D3.4 | none |
+| The class `GRAD_CAM.py` cannot reach `block5_conv3` in our models | D4.3 | `src/gradcam.py` |
+| The D3.6 ★ option (`baseline_cnn` at 224 px) has no run in any notebook | note under D3.6 below | none: R2's notebook, R2's call |
+
+- **Decided by:** gaps found and proposals written by R? with Claude, 06/12, at the group's request ("prepare the proposals, put them to a group decision").
+- **Process note:** the user asked to skip the short branch for this `src/` change (CLAUDE.md rule 20; D0.1 05/12 addendum), so it goes to `main` directly. The new functions only add code: no existing function changed behaviour, so the 3.1 and 3.2 runs are unaffected.
+
+### D3.3 Hyperparameter tuning (recorded from the roadmap)
+- **Proposal (roadmap ★):** a manual, guided search with few runs, each logged. **Scope proposed on 06/12:** tune only the **learning rate of feature extraction** (1e-4 is not from the slides, D3.9), with at most 2 extra values (3e-4 and 3e-5), on the best 3.2 base, before fine-tuning.
+- **Alternatives:** KerasTuner (random or Hyperband: systematic but uses a lot of GPU); grid search (rejected in the roadmap: too many runs); tuning nothing (then 1e-4 must be defended as an untested assumption).
+- **Why:** each extra run costs ~1 h of T4 (estimate). The learning rate is the one setting the group took from a different context (from-scratch training), and the W6 notes say it is the most sensitive one.
+- **Assumptions:** the tuning uses validation only. With 2–3 values, the risk of overfitting the validation set (MLF sl. 5–6) stays small.
+- **Source:** roadmap D3.3; W6 notes (learning rate); D3.9.
+- **Decided by:** proposed in the roadmap; scope proposed 06/12 (R? with Claude).
+- **Status:** open (roadmap vote).
+
+### D3.4 How the modelling work is split (recorded from the roadmap)
+- **Proposal (roadmap ★):** each member trains one variant. Current split: 3.1 and 3.2 R2, 3.3 R3, 3.4 R3, 3.5 R4, 3.6 R3. R1 and R5 have no phase 3 run. Suggestion: R1 runs the D3.6 reference at 224 px or one D3.3 value; R5 runs 3.5 with R4. Individual grades depend on visible contributions (Syllabus, "Assessment").
+- **Alternative:** two members model, three evaluate and write (fewer duplicated runs, less visible contributions).
+- **Status:** open (roadmap vote).
+
+### D3.10 Fine-tuning settings (task 3.3, R3) (proposal, 06/12)
+- **Proposal:** start from the best 3.2 checkpoint (`models/3.2_fe_<base>_r2.keras`). Unfreeze only the **top block** of the base (VGG16: `block5_conv1` to the end, the last 3 convolutions, ~7.1 M weights; MobileNetV2: `block_16_expand` to the end). Keep BatchNorm frozen and in inference mode. Recompile with **RMSprop 1e-5** (1/10 of the 3.2 rate). Everything else as in 3.2: 224 px, light augmentation, `make_callbacks` defaults, ≤50 epochs, float32.
+- **Alternatives:** unfreeze blocks 4–5 (more capacity, more overfitting risk with 20k photos); unfreeze the whole base (rejected: CLAUDE.md rule 13, and the class says "a few top layers"); a learning rate of 1e-4 (the 3.2 rate: risks destroying the pretrained features); Adam (a second change against 3.2).
+- **Why:** this is the class order (CNN sl. 111–113): train the head on a frozen base first, so its large initial errors do not reach the pretrained weights; then adjust only the most task-specific layers. One change against 3.2 (which layers train, at a lower rate) keeps the comparison clean.
+- **Assumptions:** 1e-5 is standard practice, **not from the slides** [Inferred]. The ~7 M unfrozen weights may overfit: the 3.3 notebook compares the train–val gap before and after. If MobileNetV2 is dropped (D3.2), only the VGG16 run is needed.
+- **Source:** CNN sl. 111–113; CLAUDE.md §3.7 and rule 13; D3.9.
+- **In the code:** `src/models.py` (`FINE_TUNE_FROM`, `find_base`, `prepare_fine_tuning`); `notebooks/3.3_fine_tuning_r3.ipynb` (R3's notebook, prepared for R3; R3 may change it).
+- **Status:** open (roadmap vote). Closes with the 3.3 result.
+
+### D3.11 Final evaluation protocol: the test set, once (tasks 3.6 and 4.7, R3) (proposal, 06/12)
+- **Proposal:** one function, `final_test_evaluation`, is the only code that reads the test set. It evaluates the chosen model on **all 7,250 test photos** and on the **6,484 photos from new photographers** (authors with no train photo of the same species). It writes the metrics (macro-F1, accuracy, top-5, sister-species error share, per species, per organ, confusion matrix) to `results/tables/TEST_<run>*` on Drive. It also writes a marker file and **refuses a second run** for the same model.
+- **Alternatives:** evaluate in a notebook cell by hand (rejected: easy to re-run after a change, which is a second look at the test set); only the full test set (rejected: D1.5 "Evaluation" requires both).
+- **Why:** the test number is the project's final result only if nothing was tuned on it (MLF sl. 7; CLAUDE.md rules 1, 2, 6). A guard in code is more reliable than a rule in a document.
+- **Assumptions:** "new photographer" uses the same definition as `01a` (cells 17, 36, 40). Checked on 06/12 on `data/selection.csv`: 11.2% of val and 10.6% of test are "seen". That leaves 6,484 test photos, at least 85 per species. With 85 photos the per-species F1 is noisier than with ≥111, so per-species claims on this subset need care. `force=True` exists only for a crash before anyone saw the numbers, and its use must be written here.
+- **Source:** D1.5 "Evaluation"; "Data leakage"; MLF sl. 7.
+- **In the code:** `src/data.py` (`seen_photographer`); `src/evaluate.py` (`final_test_evaluation`); `notebooks/3.6_final_evaluation_r3.ipynb`. Tested on 06/12 with a fake model, no TensorFlow: the files, the subset sizes and the organ counts (4,643 flower and 2,350 leaf) are correct, and the second run is refused.
+- **Status:** open (roadmap vote).
+
+### D3.12 Efficiency measures (task 3.5, R4) (proposal, 06/12)
+- **Proposal:** for every candidate model, in **one notebook, one session, one machine**: parameters (total / trainable), `.keras` file size (MB), **latency with batch 1** (median of 50 passes, ms), and throughput with batch 32 (ms per image). The results are joined with the validation metrics in `results/tables/3.5_efficiency.csv`.
+- **Alternatives:** only `infer_ms` from the training notebooks (rejected: measured in different sessions, batch 32 only, warm-up included, A3); measuring on a phone (rejected: no time, and it is not class material).
+- **Why:** the assignment counts "memory and running time" as evaluation measures and asks for the accuracy vs efficiency trade-off. Batch 1 is the closest proxy for "one photo in an app". Times measured on different machines cannot be compared (CLAUDE.md rule 15).
+- **Assumptions:** a Colab T4 latency is not a phone latency: the report says "relative cost on one GPU", not "runs in X ms on a phone". It uses random images, so no data is touched.
+- **Source:** assignment ("Evaluation measure(s)", "Approach"); roadmap task 3.5; A3.
+- **In the code:** `src/evaluate.py` (`file_size_mb`, `latency_ms`); `notebooks/3.5_efficiency_r4.ipynb`.
+- **Status:** open (roadmap vote).
+
+### D3.13 How the final model is chosen when scores are close (task 3.6) (proposal, 06/12)
+- **Proposal:** choose by **validation macro-F1** (D1.4). If the best models are within **0.03** of each other, choose the **cheaper** one (lower batch-1 latency, then smaller file, from D3.12). The group writes its choice in the roadmap before the 3.6 notebook runs.
+- **Alternatives:** always the highest validation score (rejected: with one seed per run, a 0.01 difference may be noise, and choosing on noise overfits validation); 2 seeds for the top 2 candidates (more reliable, ~2 extra T4 hours); macro-F1 alone, ignoring cost (does not use the efficiency trade-off the assignment asks for).
+- **Why:** the 0.03 comes from the only two repeated runs: `baseline_cnn` moved by 0.000, `class_cnn` by +0.025 (D3.8; "Validation results", 06/12 addendum). Within that margin the scores do not separate the models, and cost does.
+- **Assumptions:** the 0.03 threshold rests on two pairs of runs only [Inferred]. If more repeats show a different noise level, the threshold changes before 3.6, never after.
+- **Source:** D1.4; D3.8; MLF sl. 5–6 (overfitting the validation set by repeated choices).
+- **In the code:** `notebooks/3.6_final_evaluation_r3.ipynb` (step 1 cells).
+- **Status:** open (roadmap vote).
+
+## Phase 4 · Error analysis
+
+### D4.3 Grad-CAM on our models (task 4.4, R2) (proposal, 06/12)
+- **Proposal:** use `src/gradcam.py` instead of the class's `GRAD_CAM.py` as it is. The method is the same (gradient of the class score with respect to `block5_conv3`, channel weights, ReLU, normalisation). Only how the code reaches the layer changes.
+- **Why:** in our models VGG16 is a model nested inside ours (`build_feature_extractor`), so `model.get_layer("block5_conv3")`, which the class script uses, does not exist at the top level. `grad_cam` runs the model in three parts (preprocessing, base, head) so the gradient reaches the nested layer. With a frozen base, the tape must watch the input, or the gradient is empty.
+- **Alternatives:** rebuild the model flat, without nesting (changes the saved checkpoints); use only `GRAD_CAM.py` on plain ImageNet VGG16 (shows ImageNet's attention, not our model's).
+- **Assumptions:** the layers after the base form one chain (true for both heads). **Not run yet**: check it on the first VGG16 checkpoint (heatmap on a correct, clearly framed flower should cover the flower) before using it in the report.
+- **Source:** CNN sl. 115–124; `GRAD_CAM.py`; D1.5 "Backgrounds" (pots and indoor scenes to check).
+- **In the code:** `src/gradcam.py` (`grad_cam`, `overlay`).
+- **Status:** open (proposal; R2 to confirm when running 4.4).
 
 ## Review of R1 (Data) · 02/12
 
@@ -451,6 +530,7 @@ Everything the report needs, in one place. The report has 5 pages (Arial 11), an
 
 ### Not final yet: do not present as decided (CLAUDE.md rule 24)
 D3.1, D3.2, D3.6, D3.7 (roadmap votes); D3.8, D3.9 (close with the runs); D5.4. All phase 3 results are pending.
+- **06/12:** also open: D3.3, D3.4, D3.10, D3.11, D3.12, D3.13 and D4.3 (proposals, roadmap votes). Phase 3 results so far: only the 3.1 `reference` run (D3.8).
 
 ---
 
@@ -491,3 +571,7 @@ Preparation for the oral defense: each likely question and where its answer is j
 | 29 | *C. maxima* has more photos from the same photographer and is the worst. A contradiction? | No: it is one influence among several; the new-photographers test will show. | `01_exploration`, Summary |
 | 30 | How would you prove the pot shortcut? | Grad-CAM on the *Tradescantia* and accuracy with and without a pot. | `01_exploration`, Backgrounds; phase 4 |
 | 31 | Why are your charts grey with one blue mark? | IBCS notation: grey for data, colour only for the message (e.g. sister-species errors), in the NOVA IMS palette. | "Figure style"; `src/plots.py` |
+| 32 | Why feature extraction before fine-tuning? | The new head starts random; its large errors would wreck the pretrained weights. Train the head first, then unfreeze only the top block at a low rate. | D3.10; CNN sl. 111–113 |
+| 33 | How do you know you looked at the test set only once? | One function reads it, writes a marker on Drive and refuses a second run; the model was chosen on validation first. | D3.11; D3.13 |
+| 34 | Two models are 0.01 apart: why not take the best? | Repeating a run moved macro-F1 by up to 0.025, so 0.01 is noise; within 0.03 we take the cheaper model. | D3.13; D3.8 |
+| 35 | Is your latency a phone latency? | No: batch-1 time on one Colab GPU, all models on the same machine. It is a relative cost. | D3.12; A3 |

@@ -183,6 +183,55 @@ def build_feature_extractor(base='vgg16', img_size=config.IMG_SIZE, head=None, d
     return keras.Model(inputs, outputs, name=name or f'fe_{base}_{img_size}')
 
 
+# --- 3.3 Fine-tuning (R3) -------------------------------------------------------------
+# Proposal D3.10 (open, roadmap vote). Starts from the best 3.2 checkpoint, never from
+# scratch: feature extraction first, fine-tuning second (CNN sl. 111-113; CLAUDE.md rule 13).
+
+# First layer to unfreeze, per base: only the top block, as in class (CNN sl. 112-113).
+FINE_TUNE_FROM = {
+    'vgg16': 'block5_conv1',           # block 5 = the last 3 convolutions (~7.1 M weights)
+    'mobilenetv2': 'block_16_expand',  # the last inverted-residual block + Conv_1
+}
+
+
+def find_base(model):
+    """The pretrained base nested inside a feature-extraction model (a keras.Model layer)."""
+    bases = [layer for layer in model.layers if isinstance(layer, keras.Model)]
+    if len(bases) != 1:
+        raise ValueError(f'expected one nested base model, found {[b.name for b in bases]}')
+    return bases[0]
+
+
+def prepare_fine_tuning(model, base='vgg16', unfreeze_from=None, learning_rate=1e-5):
+    """Unfreeze the top block of the pretrained base and recompile with a low learning rate.
+
+    - Layers from `unfreeze_from` (default FINE_TUNE_FROM[base]) to the end of the base
+      become trainable; everything below stays frozen.
+    - BatchNormalization layers stay frozen. The base was called with training=False in
+      build_feature_extractor, so they also stay in inference mode (only matters for
+      MobileNetV2; VGG16 has none).
+    - learning_rate 1e-5 = 1/10 of the feature-extraction rate (1e-4). Low, so the
+      pretrained weights are adjusted, not destroyed [Inferred: standard practice, not on
+      the slides; CLAUDE.md §3.7]. Same optimizer (RMSprop) as 3.2, so only the unfrozen
+      layers and the rate change.
+    Returns the model, recompiled. Call count_params(model) to check the trainable count.
+    """
+    conv_base = find_base(model)
+    first = unfreeze_from or FINE_TUNE_FROM[base]
+    names = [layer.name for layer in conv_base.layers]
+    if first not in names:
+        raise ValueError(f'{first!r} is not a layer of {conv_base.name}')
+    conv_base.trainable = True
+    unfreeze = False
+    for layer in conv_base.layers:
+        unfreeze = unfreeze or layer.name == first
+        layer.trainable = unfreeze and not isinstance(layer, layers.BatchNormalization)
+    model.compile(optimizer=keras.optimizers.RMSprop(learning_rate),
+                  loss='sparse_categorical_crossentropy',
+                  metrics=['accuracy', keras.metrics.SparseTopKCategoricalAccuracy(k=5, name='top5')])
+    return model
+
+
 def count_params(model):
     """Total and trainable parameters, for the efficiency table (D1.4)."""
     trainable = sum(int(keras.ops.size(w)) for w in model.trainable_weights)

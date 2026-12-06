@@ -72,6 +72,93 @@ def summary(res, digits=3):
                       for k in keys)
 
 
+# --- 3.5 Efficiency (R4) -----------------------------------------------------------------
+# Proposal D3.12 (open). infer_ms above is throughput (batch 32, one T4), comparable across
+# runs but not a phone latency (assumption A3). These two add what the roadmap asks for 3.5.
+
+
+def file_size_mb(path):
+    """Size of a saved model file (.keras), in MB: the "would it fit in an app?" number."""
+    import os
+    return round(os.path.getsize(path) / 1e6, 2)
+
+
+def latency_ms(model, img_size, batch_size=1, repeats=50, warmup=5):
+    """Median time of one forward pass on a batch of `batch_size` random images, in ms.
+
+    batch_size=1 is closest to one photo in an app. Run every model on the same machine
+    (CLAUDE.md rule 15): numbers from different GPUs or a CPU are not comparable.
+    """
+    x = np.random.randint(0, 256, (batch_size, img_size, img_size, 3)).astype('uint8')
+    for _ in range(warmup):
+        model.predict_on_batch(x)
+    times = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        model.predict_on_batch(x)
+        times.append((time.perf_counter() - start) * 1000)
+    return round(float(np.median(times)), 2)
+
+
+# --- 3.6 / 4.7 Final evaluation on the test set, once (R3) -----------------------------
+# Proposal D3.11 (open). The test set is read only here. A marker file on Drive records the
+# run, so a second call fails instead of silently giving a second look at the test set.
+
+
+def final_test_evaluation(model, run_name, img_size, out_dir=None, force=False):
+    """Test metrics for the chosen model: all photos, and new photographers only (task 4.7).
+
+    Writes to out_dir (default config.TABLES_DIR):
+      TEST_<run>.json            scalar metrics for both subsets (and the marker)
+      TEST_<run>_species.csv     F1 per species, both subsets
+      TEST_<run>_organ.csv       accuracy per organ, both subsets
+      TEST_<run>_confusion.csv   confusion matrix, all photos
+    force=True is only for re-running after a crash *before* anyone looked at the numbers;
+    write in DECISIONS.md why it was used.
+    """
+    import json
+    from pathlib import Path
+
+    from src import config
+    from src.data import class_names, load_selection, make_datasets, seen_photographer
+
+    out_dir = Path(out_dir or config.TABLES_DIR)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    marker = out_dir / f'TEST_{run_name}.json'
+    if marker.exists() and not force:
+        raise RuntimeError(f'{marker} exists: the test set was already evaluated for this model. '
+                           'It is used once (CLAUDE.md rule 1); read the saved results instead.')
+
+    sel = load_selection()
+    ds = make_datasets(img_size=img_size, splits=('test',), sel=sel, allow_test=True)
+    frame = ds.frames['test']
+    names = class_names(sel)
+    res = evaluate(model, ds['test'], frame, names, split='test')
+    probs, y = res['probs'], frame['label'].values
+    new = ~seen_photographer(sel, frame).values
+    res_new = metrics(y[new], probs[new], num_classes=len(names))
+    y_pred = probs.argmax(axis=1)
+
+    keys = ['accuracy', 'macro_f1', 'top5', 'sister_error_share']
+    out = {'run': run_name, 'img_size': img_size, 'date': time.strftime('%Y-%m-%d %H:%M'),
+           'all': {k: round(res[k], 4) for k in keys} | {'n': int(len(y))},
+           'new_photographers': {k: round(res_new[k], 4) for k in keys} | {'n': int(new.sum())},
+           'infer_ms': res['infer_ms'], 'params': res['params']}
+    marker.write_text(json.dumps(out, indent=2))
+
+    f1 = lambda m: f1_score(y[m], y_pred[m], labels=range(len(names)), average=None)
+    everyone = np.ones(len(y), bool)
+    pd.DataFrame({'species': names, 'f1_all': f1(everyone), 'f1_new_photographers': f1(new)}) \
+        .round(4).to_csv(out_dir / f'TEST_{run_name}_species.csv', index=False)
+    correct = pd.Series(y_pred == y, index=frame.index)
+    pd.concat({'all': correct.groupby(frame['organ']).agg(['mean', 'count']),
+               'new_photographers': correct[new].groupby(frame['organ'][new]).agg(['mean', 'count'])},
+              axis=1).round(4).to_csv(out_dir / f'TEST_{run_name}_organ.csv')
+    pd.DataFrame(res['confusion'], index=names, columns=names) \
+        .to_csv(out_dir / f'TEST_{run_name}_confusion.csv')
+    return out
+
+
 def plot_history(log, title='', path=None):
     """Loss, accuracy and top-5 curves from the CSVLogger file (or a History.history dict).
 
