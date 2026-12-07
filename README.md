@@ -24,13 +24,18 @@ Everything in the project, and where to find it. The folder tree is in [Reposito
 | | From-scratch CNNs (phase 2) | [`02_baseline_cnn`](notebooks/02_baseline_cnn.ipynb) |
 | | Own model with regularization (task 3.1) | [`3.1_own_model_r2`](notebooks/3.1_own_model_r2.ipynb) |
 | | Transfer learning: feature extraction (task 3.2) | [`3.2_feature_extraction_r2`](notebooks/3.2_feature_extraction_r2.ipynb) |
+| | Transfer learning: fine-tuning (task 3.3, not run yet) | [`3.3_fine_tuning_r3`](notebooks/3.3_fine_tuning_r3.ipynb) |
+| | Efficiency of the candidate models (task 3.5, not run yet) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
+| | Final model and test set, once (tasks 3.6 and 4.7, not run yet) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
 | | Template for new experiments | [`training_template`](notebooks/training_template.ipynb) |
 | **Code** | Paths and hyperparameters | [`src/config.py`](src/config.py) |
 | | Colab session setup | [`src/colab.py`](src/colab.py) |
 | | Species selection and image pipeline | [`src/data.py`](src/data.py) |
 | | Architectures | [`src/models.py`](src/models.py) |
 | | Training callbacks | [`src/train.py`](src/train.py) (phase 2 only: [`src/callbacks.py`](src/callbacks.py)) |
-| | Metrics and efficiency measures | [`src/evaluate.py`](src/evaluate.py) |
+| | Metrics, efficiency measures and the one-time test evaluation | [`src/evaluate.py`](src/evaluate.py) |
+| | Class activation heatmaps (Grad-CAM) | [`src/gradcam.py`](src/gradcam.py) |
+| | Chart style | [`src/plots.py`](src/plots.py) |
 | | Experiment log | [`src/experiments.py`](src/experiments.py) |
 | **Results** | Figures and tables | [`results/figures/`](results/figures), [`results/tables/`](results/tables) |
 | **Report** | Task definition (draft) | [`report/01_task_definition.md`](report/01_task_definition.md) |
@@ -108,7 +113,9 @@ plant-identifier_dlnn26/
 │   ├── models.py      #   architectures
 │   ├── train.py       #   training and callbacks (make_callbacks)
 │   ├── callbacks.py   #   legacy callbacks, phase 2 runs only
-│   ├── evaluate.py    #   metrics and confusion matrix
+│   ├── evaluate.py    #   metrics, confusion matrix, efficiency, test evaluation (once)
+│   ├── gradcam.py     #   Grad-CAM heatmaps
+│   ├── plots.py       #   chart style
 │   └── experiments.py #   log of every run (experiments.csv)
 ├── models/            # trained weights (not in git)
 ├── results/
@@ -170,7 +177,7 @@ The data is already in the Drive folder (`plantnet20_v1.zip` and `selection.csv`
 **For each experiment**
 
 2. Open [`notebooks/training_template.ipynb`](notebooks/training_template.ipynb) in Colab (`File > Open notebook > GitHub`) and save a copy named `notebooks/<task>_<role>.ipynb` (e.g. `notebooks/3.1_own_model_r2.ipynb`; no personal names in the repository) (`File > Save a copy in GitHub`). Each person works only in their own notebooks.
-3. `Runtime > Change runtime type > T4 GPU` and run the cells in order. The first cell mounts Drive, clones or updates the repository and installs [`requirements-colab.txt`](requirements-colab.txt). The second calls `src.colab.setup()`, which checks the GPU, sets the seeds, copies and unzips the data to the local disk (~2–4 min, once per session) and turns on mixed precision.
+3. `Runtime > Change runtime type > T4 GPU` and run the cells in order. The first cell mounts Drive, clones or updates the repository and installs [`requirements-colab.txt`](requirements-colab.txt). The second calls `src.colab.setup()`, which checks the GPU, sets the seeds, copies and unzips the data to the local disk (~2–4 min, once per session) and, only if called with `mixed_precision=True`, turns on mixed precision. The phase 3 notebooks call `setup(mixed_precision=False)`.
 4. If the session drops, run the notebook again with the **same** `RUN_NAME`: `BackupAndRestore` resumes from the last epoch. For a new experiment, use a new `RUN_NAME`.
 
 Rules:

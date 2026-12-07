@@ -60,6 +60,24 @@ Older entries (before 02/12) may lack the Assumptions, Source or Decided by fiel
 - **Decision:** a weekly 30-minute online meeting, plus chat.
 - **Status:** closed on 22/11.
 
+### D0.5 Methods stay inside the class material (proposal, 07/12)
+- **Proposal:** use only models and techniques taught in class, unless there is no class alternative; every exception is named and justified here. In practice:
+  - **Pretrained model: VGG16 only.** It is the class network (CNN sl. 117) and the one `GRAD_CAM.py` uses. **Drop MobileNetV2** (not covered in class; D3.2). The accuracy vs efficiency trade-off is still shown, by own CNN (1.2 M parameters) vs VGG16 (21 M), frozen and fine-tuned.
+  - **Keep the class head on VGG16** (Flatten → Dense(256) → Dropout(0.5)); do not switch to global average pooling (not in the class material read).
+  - **float32, no mixed precision** (not covered; D3.7 ★ already says so).
+  - **No unknown-species extension** (open-set detection is not class material; it was optional, conditional on ~11/12, and no pretrained model was ready by then).
+  - **Hyperparameter tuning (task 3.4, D3.3): at most the learning rate**, the one setting the W6 class discusses; no KerasTuner.
+  - Already in the code and taught: Conv2D + MaxPooling, Dropout, L2, data augmentation, RMSprop, EarlyStopping / ModelCheckpoint / ReduceLROnPlateau / CSVLogger, feature extraction then fine-tuning, Grad-CAM.
+  - In the code but **not taught**, kept because they are simple and explainable in one sentence: macro-F1 and top-5 accuracy (D1.4; metrics, not methods), `BackupAndRestore` (only resumes after a Colab disconnect; changes no result when nothing breaks, D3.14), the "new photographers" test subset (D1.5).
+- **Alternatives:** keep MobileNetV2 (a lighter model for the trade-off; but it needs batch normalization and depthwise convolutions explained, both outside the class); add ResNet50 (named in class as "the default choice in practice", CNN sl. 80, but never used in a lab: same explanation problem, and another ~1 h of T4).
+- **Why:** the assignment grades "using ML concepts in the correct way" and the defense checks that every member can explain each choice (Syllabus, "Assessment"). This is the group's first deep learning course: a method nobody can explain costs more in the defense than the few F1 points it might add. The 3.2 result also shows that a bigger pretrained network is not automatically better here (D3.9, 07/12 result).
+- **Assumptions:** the class material read is the one listed in CLAUDE.md (the Week 5 notes and the solved labs were not read): if one of them covers a method listed above as "not taught", it moves to the taught list.
+- **Source:** assignment, "Grading"; Syllabus, "Assessment"; CLAUDE.md §3 and §3.9; group request of 07/12 ("keep it simple, inside the things we saw in class").
+- **In the code:** nothing changed yet. If accepted: `3.5_efficiency_r4.ipynb` drops the `3.2_fe_mobilenetv2_r2` candidate (it skips missing models anyway); `src/models.py` can keep the MobileNetV2 option unused; `training_template.ipynb` (R4) should move to RMSprop and float32.
+- **Decided by:** proposed by R? (07/12); to vote in the next meeting.
+- **Status:** open (proposal, 07/12).
+- **Also affected:** the roadmap text of task 3.1 still lists "batch normalization"; D3.8 already left it out. The meeting briefing with context and options for this and every other open decision is in the group folder (`Reuniao_ponto_de_situacao_e_decisoes.html`, 07/12).
+
 ## Phase 1 · Scope, data and metrics
 
 ### D1.1 and D1.2 Task and problem
@@ -257,6 +275,8 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 
 Phase 3 compares models, so it needs one comparison protocol (D3.7) and one reference (D3.6). Both affect every member's runs and are **on the roadmap for a vote**, with their context. Tasks 3.1 and 3.2 (R2) have code ready and are **not run yet**: no phase 3 numbers exist.
 
+- **07/12 update:** two phase 3 runs exist now: 3.1 `reference` (macro-F1 0.662, D3.8) and 3.2 VGG16 feature extraction (macro-F1 0.636, D3.9). A review of every notebook output up to 3.2 is in the group folder (`Leitura_dos_resultados_ate_3.2.html`). Two process findings are recorded below as D3.14.
+
 ### D3.1 Modelling approach
 - **Proposal:** own model + transfer learning, compared (the roadmap's ★ option): `baseline_cnn` with the class's regularizers (3.1), then a frozen pretrained base (3.2), then fine-tuning (3.3, R3).
 - **Alternatives:** transfer learning only (less to discuss in the report); own model only (lower performance expected).
@@ -278,6 +298,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Source:** D2.4; CLAUDE.md rule 15 and checklist §6.2 (one change at a time against a named reference).
 - **Decided by:** proposed by R2 (02/12).
 - **Status:** open (roadmap vote).
+- **07/12 proposal (for the meeting):** decide after 3.3. VGG16 had the resolution advantage (224 vs 180) and still did not win, so the confound does not threaten "frozen VGG16 is not better". It only matters if fine-tuned VGG16 beats the reference by more than 0.03: then run the reference at 224 px (~25 min) to separate model from resolution. Otherwise keep 180 px and state it (A11). Status: open.
 
 ### D3.7 Common protocol for phase 3 comparisons (on the roadmap for a vote)
 - **Context:** from phase 3 on, each member trains a different model (D3.4). The comparison in the report is only fair if every run uses the same rules; otherwise a difference can come from the settings, not from the model.
@@ -317,6 +338,14 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **In the code:** `src/models.py` (`build_feature_extractor`, `Preprocess`); `notebooks/3.2_feature_extraction_r2.ipynb`. To load a saved model, `import src.models` first, so the `Preprocess` layer is registered.
 - **Decided by:** R2, 02/12.
 - **Status:** open until the runs.
+- **07/12 result, VGG16 (`3.2_fe_vgg16_r2`, T4, float32, 224 px, run on 06/12):** accuracy 0.677, macro-F1 **0.636**, top-5 0.930, sister-species errors **34.5%** (807 of 2,341), 4.51 ms per image, 21.1 M parameters (6.43 M trainable). Flowers 0.746, leaves 0.556. Worst F1: *Calendula arvensis* 0.246, *Cucurbita maxima* 0.404, *Petrosedum rupestre* 0.404, *C. pepo* 0.464, *P. sediforme* 0.502. Best epoch 9 by validation loss; `EarlyStopping` stopped at epoch 19.
+  - *Against the reference (3.1 `reference`, 0.662):* −0.026 macro-F1, with 17× the parameters and 11.5× the inference time. The difference is inside the ~0.03 noise threshold (D3.8, D3.13), so the honest reading is **"not better"**, not "worse". The hypothesis of the notebook (ImageNet features help leaves and sister pairs) is **not confirmed**: leaves 0.556 vs 0.552, sister share 34.5% vs 32.1%.
+  - *Overfitting of the head:* validation loss is lowest at epoch 9 (1.770) and rises to 1.96 while training loss falls to 0.87 (CNN sl. 102 pattern). The Flatten → Dense(256) head has 6.4 M trainable weights, 5× the whole reference network. At similar accuracy, its validation loss (1.77) is almost twice the reference's (0.96): the errors are made with high confidence [Inferred reading of the loss].
+  - *Per species (F1 computed from the two confusion matrices in the notebook outputs, checked against the printed macro-F1 and worst-5 lists):* VGG16 is better on *Cucurbita maxima* (+0.10), *Tradescantia zebrina* (+0.07), *C. pepo* (+0.06), *Hypericum calycinum* (+0.04); worse on *Lamium galeobdolon* (−0.15), *L. purpureum* (−0.13), *Trifolium pratense* (−0.11), *Sedum album* (−0.09). Sister-species errors rise most in *Lamium* (3 → 51) and *Trifolium* (32 → 86); 43 *L. purpureum* photos go to *T. pratense* (21 in the reference). [Inferred reading:] frozen ImageNet features separate species by colour and overall shape (striped leaves, large fruits) but not by the fine detail that the scratch network learned from our photos (two purple flower heads). That is the argument for fine-tuning the top block (D3.10).
+  - *Caveats:* (1) the run was resumed after a disconnect at epoch 8; epochs 1–7 are missing from the log, and the callbacks restarted their "best" values at epoch 8 (D3.14). Epochs 1–7 had a learning-rate cut (5e-5 at epoch 8), so their best validation loss may have been lower than 1.770; the saved checkpoint is the best of epochs 8–19. (2) Train accuracy fell from 0.746 (epoch 14) to 0.637 (epoch 16) while validation did not move; **not explained** (D3.14). It does not affect the restored weights (epoch 9). (3) `experiments.csv` row 7 says 12 epochs: it counts the CSV rows (epochs 8–19), not the 19 epochs run. (4) VGG16 runs at 224 px, the reference at 180 px (D3.6 still open, A11).
+  - *What it means for the plan:* (a) fine-tuning (3.3, D3.10) starts from `models/3.2_fe_vgg16_r2.keras` as planned; (b) the head overfits, which supports the GAP head as a D3.9 alternative for VGG16 (one extra run, ~40 min of T4, estimate) if the group wants the bases compared with the same head; (c) MobileNetV2 (D3.2) already uses GAP.
+  - *Source:* `notebooks/3.2_feature_extraction_r2.ipynb` outputs (cells 7, 8, 10, 12, 13); `logs/3.2_fe_vgg16_r2.csv` on Drive (read 07/12).
+  - *Recorded by:* R? (with Claude), 07/12.
 
 ### D3.5 Class imbalance
 - **Decision:** no class weights or oversampling: the training set is already balanced by the 1,000-photo cap (885 to 1,000 per species, at most 1.13×). The imbalance that remains, in validation and test (111 to 766), is handled with macro-F1 (D1.4).
@@ -335,6 +364,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **In the code:** `src/models.py` (`build_feature_extractor(base="vgg16" | "mobilenetv2")`); `notebooks/3.2_feature_extraction_r2.ipynb` runs VGG16 first (02/12, R2). Implementation details: D3.9.
 - **Decided by:** proposed by R1 in the roadmap (30/11).
 - **Status:** open.
+- **07/12 addendum:** VGG16 ran (D3.9, 07/12 result: macro-F1 0.636). MobileNetV2 has not run. New proposal D0.5 (stay inside class material): **VGG16 only, drop MobileNetV2**; the trade-off is shown by own CNN vs VGG16. To vote in the next meeting.
 
 ### Phase 3 gaps found on 06/12 (proposals below, for a vote in the roadmap)
 
@@ -361,6 +391,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Source:** roadmap D3.3; W6 notes (learning rate); D3.9.
 - **Decided by:** proposed in the roadmap; scope proposed 06/12 (R? with Claude).
 - **Status:** open (roadmap vote).
+- **07/12 proposal (for the meeting):** **no tuning runs** (task 3.4 closes without a notebook). Tuning the 3.2 learning rate has little value now that frozen VGG16 is below the reference; the rates stay justified by the class and the runs (1e-4 class, 1e-3 own CNN, 1e-5 fine-tuning). Fallback: 2 learning rates on the 3.3 fine-tuning only if its curves show a clear learning-rate problem (flat curves = too low; validation worse from the first epochs = too high). This also answers why there is no `3.4` notebook. Status: open.
 
 ### D3.4 How the modelling work is split (recorded from the roadmap)
 - **Proposal (roadmap ★):** each member trains one variant. Current split: 3.1 and 3.2 R2, 3.3 R3, 3.4 R3, 3.5 R4, 3.6 R3. R1 and R5 have no phase 3 run. Suggestion: R1 runs the D3.6 reference at 224 px or one D3.3 value; R5 runs 3.5 with R4. Individual grades depend on visible contributions (Syllabus, "Assessment").
@@ -402,6 +433,18 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Source:** D1.4; D3.8; MLF sl. 5–6 (overfitting the validation set by repeated choices).
 - **In the code:** `notebooks/3.6_final_evaluation_r3.ipynb` (step 1 cells).
 - **Status:** open (roadmap vote).
+
+### D3.14 Resuming a run after a Colab disconnect (found on 07/12)
+- **What happened:** `3.2_fe_vgg16_r2` was resumed with `BackupAndRestore` at epoch 8. On Drive, the `.keras` file was created on 06/12 at 02:14 (first session) and the CSV log at 20:59 (second session). The log holds only epochs 8–19.
+- **Why it matters:** `BackupAndRestore` restores the weights, the optimizer (so the learning rate) and the epoch number, but **not the state of the other callbacks** [from how Keras 3 implements `BackupAndRestore`; consistent with this run]. After the resume, `ModelCheckpoint` and `EarlyStopping` started again from "no best yet": epoch 8 overwrote the saved model, and patience counted from epoch 8. A better epoch from the first session would be lost without warning. The CSV rows of the first session were probably never flushed to Drive before the runtime died [Inferred].
+- **Second anomaly, not explained:** train accuracy and loss got worse at epochs 15–16 (0.746 → 0.637; 0.87 → 1.48) while the learning rate was going down and validation did not change. Not seen in any other run. Possible causes not checked: an input-pipeline problem in the training cache after many hours, or a fault on the T4 [Inferred, not tested].
+- **Proposal (open, R4 as owner of the shared code, R1 for review):**
+  1. Record in each notebook's conclusion whether the run was resumed, and at which epoch.
+  2. In `make_callbacks`, when the CSV log already exists, read its best `val_loss` and pass it to `ModelCheckpoint(initial_value_threshold=...)`, so a resume can never overwrite a better model. Not written yet: code change, needs a branch and PR (CLAUDE.md rule 20).
+  3. If the 3.2 number matters for the report's argument, re-run it in one session (~40 min of T4, estimate). Otherwise report it with the caveat.
+- **Alternatives:** do nothing and state the caveat (cheapest; the conclusion "not better than the reference" holds for every epoch 8–19, all below 0.716 validation accuracy).
+- **Source:** `notebooks/3.2_feature_extraction_r2.ipynb` cell 8 output; Drive file dates and `logs/3.2_fe_vgg16_r2.csv` (read 07/12); `src/train.py`.
+- **Status:** open (proposal, 07/12).
 
 ## Phase 4 · Error analysis
 
@@ -446,6 +489,30 @@ Changes made to the roadmap after checking it against the assignment, the class 
 - D3.2: VGG16 no longer marked as not recommended. D4.1: "performance by number of photos" kept, but counting validation and test photos (training is balanced).
 - **Requested by:** R2, on 02/12.
 - **Second update, 02/12 (R2, after the R1 review):** added D3.6 (reference CNN and its resolution) and D3.7 (common protocol for phase 3) to the roadmap for a vote; review notes on tasks 2.7, 3.1 and 3.2 and on D3.1/D3.2; file names updated (`DECISIONS.md`, `training_template.ipynb`).
+
+
+## Text review of 07/12 (every project text against the assignment and the class)
+
+Requested by the group on 07/12 ("review every text, cross-check with the guidelines"). Read: `README.md`, `data/README.md`, `report/01_task_definition.md`, this file, the markdown of every notebook, `src/` docstrings, and the group-folder documents. Fixed now (documentation only) or listed for the owner.
+
+| # | Where | Problem | Against | Action |
+|---|---|---|---|---|
+| T1 | `README.md` index and tree | Missing notebooks 3.3, 3.5, 3.6 and `src/gradcam.py`, `src/plots.py` | — | Fixed 07/12 |
+| T2 | `README.md`, Colab step 3 | Said `setup()` "turns on mixed precision"; the phase 3 notebooks call `setup(mixed_precision=False)` (D3.7 ★) | D3.7 | Fixed 07/12: "optionally" |
+| T3 | D2.4 vs D2.3 / 3.1 | D2.4 (closed) says 150 px for scratch CNNs, but the reference and the 3.1 runs are at 180 px, and VGG16 at 224 px | D2.4; CLAUDE.md rule 15 | Open in D3.6: decide in the meeting |
+| T4 | D3.2, D3.9, D3.10, `3.2` and `3.3` notebook text, `3.5` candidates, `src/models.py` | MobileNetV2 and the GAP head are not class material | Group request 07/12; CLAUDE.md §3.7 | D0.5 proposal |
+| T5 | `training_template.ipynb` (R4) | Uses mixed precision, Adam, global average pooling, 224 px for a scratch CNN: none of these is the group protocol or class material | D3.7, D0.5 | Owner (R4) after the vote |
+| T6 | `3.1` and `3.2` notebooks, header cells | Still say "Status (02/12): code ready, not run yet"; the "Conclusions" tables are empty although both runs finished | CLAUDE.md §6.6 | Owner (R2): fill in from D3.8 and D3.9 (07/12) |
+| T7 | `experiments.csv` (Drive), rows 1–4 | Author column has a member's name (public repo prints it in notebook outputs) | CLAUDE.md "No personal names" | Owner of the Drive file: replace with R1; outputs already scrubbed |
+| T8 | `experiments.csv`, 3.2 row | `epochs` = 12 (CSV rows after the resume), the run had 19 epochs | D3.14 | Note in D3.9; fix the row by hand |
+| T9 | `report/01_task_definition.md` | Good against the assignment (input/output, real problem, scope argued both ways). Missing: one sentence on *why it matters* beyond apps (e.g. look-alike species in the field), and the word count to fit 5 pages: ~330 words now, keep it under ~450 | Assignment "Task definition" | R5 |
+| T10 | Report plan ("Report kit") | No section yet for "Evaluation", "Approach" and "Error analysis"; the take-away message the assignment asks for is not written anywhere | Assignment, four points | R5: draft from D1.4, D3.9, D3.14 and the "Leitura dos resultados" page |
+| T11 | Report kit, A10 | Lists MobileNetV2 as a possible exception | D0.5 | Update when D0.5 is voted |
+| T12 | `data/README.md` | "License: CC BY 4.0" is the dataset record; the images themselves are mostly CC BY-SA (305,614 of 306,087, `01a` §4.4). Not wrong, but the report must cite both correctly | `01a` | R5, in the report |
+| T13 | CLAUDE.md §4 | Says the class example's resolution decision is "150 px for scratch"; same conflict as T3 | — | Not in git; group-folder copy, update after D3.6 |
+
+- **Not a problem (checked):** no number in `README.md`, `data/README.md` or the report draft contradicts the notebooks; the test set is never read by any notebook that ran (only metadata counts in `01`/`01a`); augmentation is train-only in every model; no statistic is computed on val/test.
+- **Recorded by:** R? (with Claude), 07/12.
 
 
 ## Phase 5 · Report and submission
@@ -525,12 +592,13 @@ Everything the report needs, in one place. The report has 5 pages (Arial 11), an
 | A7 | One seed (42) per configuration; run-to-run noise not measured yet (the 3.1 `reference` re-run is the first estimate) | Small differences between runs may be noise | D3.7, D3.8 |
 | A8 | The species, organs and 1,000-photo cap are fixed by a rule, not by results | Answers "did you pick easy species?" | D1.5 |
 | A9 | The organ label is never a model input; it is only used to analyse errors | Avoids a shortcut (*T. zebrina* is 95% leaves) | CLAUDE.md rule 7 |
-| A10 | MobileNetV2 and batch normalization were not covered in class | They need a justification if used | D3.2, D3.8 |
+| A10 | MobileNetV2 and batch normalization were not covered in class | They need a justification if used (07/12: D0.5 proposes not using them) | D3.2, D3.8, D0.5 |
 | A11 | Feature extraction runs at 224 px, the scratch reference at 180 px unless D3.6 decides otherwise | The resolution difference must be stated if it stays | D3.6 |
 
 ### Not final yet: do not present as decided (CLAUDE.md rule 24)
 D3.1, D3.2, D3.6, D3.7 (roadmap votes); D3.8, D3.9 (close with the runs); D5.4. All phase 3 results are pending.
 - **06/12:** also open: D3.3, D3.4, D3.10, D3.11, D3.12, D3.13 and D4.3 (proposals, roadmap votes). Phase 3 results so far: only the 3.1 `reference` run (D3.8).
+- **07/12:** phase 3 results so far: 3.1 `reference` (0.662, D3.8) and 3.2 VGG16 (0.636, D3.9, with the D3.14 caveats). Also open: D3.14.
 
 ---
 
@@ -575,3 +643,6 @@ Preparation for the oral defense: each likely question and where its answer is j
 | 33 | How do you know you looked at the test set only once? | One function reads it, writes a marker on Drive and refuses a second run; the model was chosen on validation first. | D3.11; D3.13 |
 | 34 | Two models are 0.01 apart: why not take the best? | Repeating a run moved macro-F1 by up to 0.025, so 0.01 is noise; within 0.03 we take the cheaper model. | D3.13; D3.8 |
 | 35 | Is your latency a phone latency? | No: batch-1 time on one Colab GPU, all models on the same machine. It is a relative cost. | D3.12; A3 |
+| 36 | Why is a pretrained VGG16 not better than your small CNN? | With a frozen base it only reuses ImageNet features; they separate species by colour and shape but not the fine detail of our look-alike pairs, and its 6.4 M-weight head overfits. −0.026 is within noise, at 17× the parameters. Fine-tuning tests the next step. | D3.9 (07/12 result); CNN sl. 111–113 |
+| 37 | Validation loss went up but accuracy did not drop. How? | The loss also punishes confident mistakes; the model became more confident on the photos it gets wrong while getting the same share right. That is why we stop on loss, not accuracy. | D3.9 (07/12 result); `3.2` curves |
+| 38 | Your VGG16 run was interrupted. Can you trust it? | Partly: the resume kept weights and learning rate, but the callbacks restarted; we state it, and every resumed epoch is below the reference anyway. | D3.14 |
