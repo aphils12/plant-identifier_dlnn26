@@ -445,6 +445,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Alternatives:** do nothing and state the caveat (cheapest; the conclusion "not better than the reference" holds for every epoch 8–19, all below 0.716 validation accuracy).
 - **Source:** `notebooks/3.2_feature_extraction_r2.ipynb` cell 8 output; Drive file dates and `logs/3.2_fe_vgg16_r2.csv` (read 07/12); `src/train.py`.
 - **Status:** open (proposal, 07/12).
+- **07/12, re-run or not (asked by the group):** recommendation **not to re-run** now: the conclusion holds for every logged epoch; the checkpoint used by 3.3 (epoch 9) is before the epoch 15–16 anomaly, and 3.3 retrains the head anyway; ~40 min of T4 go better to 3.3. Re-run only if T4 quota is left after 3.3 or the report needs a clean 3.2 curve figure; then do it **before** 3.3 and under a **new** `RUN_NAME` (e.g. `3.2_fe_vgg16_r2_rerun`), never the old one, which would resume the broken run (CLAUDE.md rule 19). The 3.1 and 3.2 notebook conclusions were filled in on 07/12 (text review T6).
 
 ## Phase 4 · Error analysis
 
