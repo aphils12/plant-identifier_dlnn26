@@ -33,11 +33,11 @@ Older entries (before 02/12) may lack the Assumptions, Source or Decided by fiel
 - **Status:** closed on 22/11.
 - **05/12 addendum (when to use a branch):**
   - *Decision:* code (`src/`, `requirements*.txt`, the code cells of shared notebooks) goes through a short branch and a PR, merged **the same day** if possible, and the branch is deleted right after the merge. Outputs only (re-running a notebook without changing its code) and documentation (`DECISIONS.md`, `README.md`, `data/README.md`) may be committed directly to `main`.
-  - *Alternatives:* (a) every change through a PR (the rule in CLAUDE.md until today), rejected because branches piled up and, for outputs and documentation, the review protects nothing; (b) everything directly on `main`, rejected because Colab clones `main` (the first cell of every notebook), so a bug in `src/` would reach every member's session at once, unseen.
+  - *Alternatives:* (a) every change through a PR (the working rule until today), rejected because branches piled up and, for outputs and documentation, the review protects nothing; (b) everything directly on `main`, rejected because Colab clones `main` (the first cell of every notebook), so a bug in `src/` would reach every member's session at once, unseen.
   - *Why:* from 02/12 to 05/12, `chore/translate-to-english` stayed 8 commits ahead of `main` without a PR. The notebooks on Colab cloned the old `main`, so `01_exploration` (`from src import plots`) and, potentially, 3.1 and 3.2 (`make_datasets`, `make_callbacks`) failed. The trouble came from a long-lived branch, not from branches as such. Merged as PR #3 on 05/12.
   - *Assumptions:* commits directly on `main` still show who did what (the author is in each commit), so D0.1's reason holds; a PR additionally records who approved the change, useful in the defense; members pull before committing to `main`, to avoid conflicts in notebook outputs.
   - *Housekeeping:* delete merged branches (GitHub "Delete branch" button on the PR; locally `git branch -d <branch>` and `git fetch --prune`), or turn on Settings > General > "Automatically delete head branches".
-  - *Source:* this session's Colab errors (05/12); CLAUDE.md rule 20 was marked [Inferred], not a group decision.
+  - *Source:* this session's Colab errors (05/12); the PR-for-everything rule was a working convention, never a group decision.
   - *Decided by:* proposed by R? on 05/12 (with Claude); to confirm with the group.
   - *Status:* open (proposal, 05/12).
 
@@ -71,8 +71,8 @@ Older entries (before 02/12) may lack the Assumptions, Source or Decided by fiel
   - In the code but **not taught**, kept because they are simple and explainable in one sentence: macro-F1 and top-5 accuracy (D1.4; metrics, not methods), `BackupAndRestore` (only resumes after a Colab disconnect; changes no result when nothing breaks, D3.14), the "new photographers" test subset (D1.5).
 - **Alternatives:** keep MobileNetV2 (a lighter model for the trade-off; but it needs batch normalization and depthwise convolutions explained, both outside the class); add ResNet50 (named in class as "the default choice in practice", CNN sl. 80, but never used in a lab: same explanation problem, and another ~1 h of T4).
 - **Why:** the assignment grades "using ML concepts in the correct way" and the defense checks that every member can explain each choice (Syllabus, "Assessment"). This is the group's first deep learning course: a method nobody can explain costs more in the defense than the few F1 points it might add. The 3.2 result also shows that a bigger pretrained network is not automatically better here (D3.9, 07/12 result).
-- **Assumptions:** the class material read is the one listed in CLAUDE.md (the Week 5 notes and the solved labs were not read): if one of them covers a method listed above as "not taught", it moves to the taught list.
-- **Source:** assignment, "Grading"; Syllabus, "Assessment"; CLAUDE.md §3 and §3.9; group request of 07/12 ("keep it simple, inside the things we saw in class").
+- **Assumptions:** the class material read is the slides, the Week 4 and Week 6 notes and the Grad-CAM script (the Week 5 notes and the solved labs were not read): if one of them covers a method listed above as "not taught", it moves to the taught list.
+- **Source:** assignment, "Grading"; Syllabus, "Assessment"; the class material listed in the assumption above; group request of 07/12 ("keep it simple, inside the things we saw in class").
 - **In the code:** nothing changed yet. If accepted: `3.5_efficiency_r4.ipynb` drops the `3.2_fe_mobilenetv2_r2` candidate (it skips missing models anyway); `src/models.py` can keep the MobileNetV2 option unused; `training_template.ipynb` (R4) should move to RMSprop and float32.
 - **Decided by:** proposed by R? (07/12); to vote in the next meeting.
 - **Status:** open (proposal, 07/12).
@@ -253,9 +253,9 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **Decision:** the `tf.data` pipeline lives in `src/data.py` (`make_datasets`), and every notebook from phase 3 on uses it. It is the pipeline of `02_baseline_cnn.ipynb`, moved without changes: decode JPEG, resize to a square (bilinear), round to `uint8`, cache, shuffle (train only, seed 42), batch 32, prefetch. Images leave it as `uint8` 0-255 and each model scales them itself (`Rescaling(1/255)` from scratch; the base's `preprocess_input` for pretrained models).
 - **Safety rule in the code:** `make_datasets` refuses the `test` split unless `allow_test=True`, which only task 3.6 (final evaluation) may pass.
 - **Alternatives:** each notebook keeps its own copy of the loading code (rejected: versions drift, and differences in results could come from the pipeline instead of the model); `image_dataset_from_directory` (rejected in D2.1/"Alignment": it needs one folder per class and cannot filter by organ).
-- **Why:** `training_template.ipynb` imported a `make_datasets` that did not exist, so every phase 3 notebook failed at the data cell. One pipeline also makes CLAUDE.md rule 15 (compare runs only under the same data and preprocessing) checkable.
+- **Why:** `training_template.ipynb` imported a `make_datasets` that did not exist, so every phase 3 notebook failed at the data cell. One pipeline also makes the rule "compare runs only under the same data and preprocessing" checkable.
 - **Assumptions:** the moved pipeline is identical to the notebook's, so re-running `baseline_cnn` through it (3.1, `VARIANT = "reference"`) should land within run-to-run noise of 0.662. If it does not, the pipeline is the first suspect.
-- **Source:** CLAUDE.md "Known inconsistencies"; roadmap task 2.7; `02_baseline_cnn.ipynb` (cell "load_image / make_dataset").
+- **Source:** R1 review of 02/12 ("Review of R1" below); roadmap task 2.7; `02_baseline_cnn.ipynb` (cell "load_image / make_dataset").
 - **In the code:** `src/data.py` (`load_selection`, `class_names`, `make_datasets`); `data/README.md`, "How to use it".
 - **Decided by:** R2, in the R1 review (02/12). Task 2.7 belongs to R4: to confirm on Colab.
 - **Status:** applied on 02/12; to confirm on the first Colab run.
@@ -266,7 +266,7 @@ The class's regularization was designed for 2,000 images of cats and dogs. With 
 - **Alternatives:** delete `get_callbacks` (rejected: `02_baseline_cnn.ipynb` imports it); keep both as equals (rejected: they had different defaults, patience 5 vs 10 and `ReduceLROnPlateau` patience 2 vs 3, so two runs could differ only because of the helper).
 - **Why:** `BackupAndRestore` and `CSVLogger` matter on Colab (sessions drop) and do not change the training itself.
 - **Assumptions:** none beyond the above.
-- **Source:** Callbacks.pptx slides 3-8; CLAUDE.md "Known inconsistencies".
+- **Source:** Callbacks.pptx slides 3-8; R1 review of 02/12 ("Review of R1" below).
 - **In the code:** `src/train.py`; `src/callbacks.py` (legacy).
 - **Decided by:** R2, in the R1 review (02/12).
 - **Status:** applied on 02/12.
@@ -288,14 +288,14 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Status:** open (roadmap vote).
 
 ### D3.6 Reference from-scratch CNN and its resolution (on the roadmap for a vote)
-- **Context:** the pretrained models will run at 224 px (D2.4). The reference they must beat, `baseline_cnn`, was trained at 180 px. Comparing a 180 px scratch CNN with a 224 px VGG16 mixes two changes (model and resolution), which CLAUDE.md rule 15 forbids; the report would not be able to say how much of the gain is transfer learning.
+- **Context:** the pretrained models will run at 224 px (D2.4). The reference they must beat, `baseline_cnn`, was trained at 180 px. Comparing a 180 px scratch CNN with a 224 px VGG16 mixes two changes (model and resolution), which breaks the "one change at a time" rule; the report would not be able to say how much of the gain is transfer learning.
 - **Options:**
   1. ★ **Retrain `baseline_cnn` at 224 px** once (`build_baseline_cnn(img_size=224)`), and use that run as the reference for 3.2/3.3. One extra run; 224 px has ~1.55× the pixels of 180 px, so it should take longer than the 15.4 min of the 180 px run (estimate, not measured).
   2. Keep `baseline_cnn` at 180 px as the reference and state the resolution difference in the report. No extra run, but a weaker comparison.
   3. Retrain at 150 px, as D2.4 literally says for scratch CNNs. Matches the class, but still differs from 224.
 - **Assumptions:** the 3.1 runs stay at 180 px (they compare with the 180 px reference, so they are clean either way).
-- **06/12 note (how to run option 1):** no notebook has this run yet. The smallest change is in R2's `3.1_own_model_r2.ipynb`: add `"reference_224": 0.0` to `VARIANTS` and set `IMG_SIZE = 224 if VARIANT == "reference_224" else 180`. `RUN_NAME` then becomes `3.1_own_cnn_reference_224_r2`. Not edited, because it is R2's notebook (CLAUDE.md rule 18). Estimated cost: ~25 min of T4 (1.55× the 15.4 min of the 180 px run; estimate, not measured).
-- **Source:** D2.4; CLAUDE.md rule 15 and checklist §6.2 (one change at a time against a named reference).
+- **06/12 note (how to run option 1):** no notebook has this run yet. The smallest change is in R2's `3.1_own_model_r2.ipynb`: add `"reference_224": 0.0` to `VARIANTS` and set `IMG_SIZE = 224 if VARIANT == "reference_224" else 180`. `RUN_NAME` then becomes `3.1_own_cnn_reference_224_r2`. Not edited, because it is R2's notebook (one notebook per person, README). Estimated cost: ~25 min of T4 (1.55× the 15.4 min of the 180 px run; estimate, not measured).
+- **Source:** D2.4; one change at a time against a named reference run.
 - **Decided by:** proposed by R2 (02/12).
 - **Status:** open (roadmap vote).
 - **07/12 proposal (for the meeting):** decide after 3.3. VGG16 had the resolution advantage (224 vs 180) and still did not win, so the confound does not threaten "frozen VGG16 is not better". It only matters if fine-tuned VGG16 beats the reference by more than 0.03: then run the reference at 224 px (~25 min) to separate model from resolution. Otherwise keep 180 px and state it (A11). Status: open.
@@ -305,14 +305,14 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Proposal (★):** same split and `selection.csv`; seed 42; the shared pipeline (D2.5); `make_callbacks` defaults (D2.6) unless the change being tested is a callback; at most 50 epochs; **float32 (no mixed precision)**, as in phase 2; model choice by **validation macro-F1** (D1.4); one change at a time against a named reference; every run logged with `log_experiment` in `experiments.csv`; test set untouched until 3.6.
 - **Alternative:** the same protocol with **mixed precision for everyone** (`setup(mixed_precision=True)`): close to twice as fast on the T4 (the `src/colab.py` docstring's estimate, not measured here), but phase 2 ran in float32, so `baseline_cnn` would have to be re-run under it to keep accuracy and inference time comparable.
 - **Assumptions:** the T4 quota is enough for float32 runs before 07/12; if not, switch everyone to mixed precision at once, never one run alone.
-- **Source:** CLAUDE.md §6 and rule 15; MLF sl. 5-7 (choose on validation, never on test).
+- **Source:** one change at a time against a named reference run; MLF sl. 5-7 (choose on validation, never on test).
 - **In the code:** `notebooks/3.1_*` and `3.2_*` call `setup(mixed_precision=False)`. Note: `training_template.ipynb` still defaults to `mixed_precision=True`; whoever closes this decision should align it (the template is R4's).
 - **Decided by:** proposed by R2 (02/12).
 - **Status:** open (roadmap vote).
 
 ### D3.8 Own model with regularization (task 3.1, R2)
 - **Proposal:** start from `baseline_cnn` (same architecture, augmentation, optimizer, callbacks, 180 px) and add **L2 weight regularization**, one value per run: 0.001 (the class value) and 0.0001; first, a `reference` run with no change, to check that the shared pipeline reproduces 0.662.
-- **Alternatives:** batch normalization (not covered in class; would need its own justification, CLAUDE.md §3.9); more dropout (the reference already has 0.5 before the classifier); the class's strong augmentation (already tested: underfits, macro-F1 0.579).
+- **Alternatives:** batch normalization (not covered in class; would need its own justification, D0.5); more dropout (the reference already has 0.5 before the classifier); the class's strong augmentation (already tested: underfits, macro-F1 0.579).
 - **Why:** `baseline_cnn` still shows a 7-point gap between train and validation (78% / 71%). L2 is the next remedy in the class order (MLF sl. 27-29). Two values bracket the risk of underfitting.
 - **Assumptions:** the `reference` re-run lands within run-to-run noise of 0.662 (noise not yet measured: this run is the first estimate). With L2, the training loss includes the penalty and sits above the validation loss; that is expected (MLF sl. 29).
 - **Source:** MLF sl. 22-33; DECISIONS "Validation results".
@@ -327,7 +327,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 ### D3.9 How feature extraction is implemented (task 3.2, R2)
 - **Proposal:**
   - The pretrained base is **frozen** and called with `training=False`, so MobileNetV2's batch-normalization layers stay in inference mode.
-  - **Preprocessing:** each base's own `preprocess_input`, inside the model, as a named layer (`Preprocess`), with no extra `/255` (CNN sl. 117; CLAUDE.md rule 14).
+  - **Preprocessing:** each base's own `preprocess_input`, inside the model, as a named layer (`Preprocess`), with no extra `/255` (CNN sl. 117).
   - **Head:** for VGG16, Flatten → Dense(256) → Dropout(0.5) → softmax, as in class. For MobileNetV2, GlobalAveragePooling → Dropout(0.5) → softmax, because Flatten on its 7×7×1280 output would put ~16 M weights in the first Dense layer.
   - **Augmentation:** light, in training only (D2.2). Because of it, images go through the base at every epoch; the "fast" variant (compute the features once, then train only the classifier) cannot use augmentation.
   - **Optimizer:** RMSprop 1e-4.
@@ -381,7 +381,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 | The D3.6 ★ option (`baseline_cnn` at 224 px) has no run in any notebook | note under D3.6 below | none: R2's notebook, R2's call |
 
 - **Decided by:** gaps found and proposals written by R? with Claude, 06/12, at the group's request ("prepare the proposals, put them to a group decision").
-- **Process note:** the user asked to skip the short branch for this `src/` change (CLAUDE.md rule 20; D0.1 05/12 addendum), so it goes to `main` directly. The new functions only add code: no existing function changed behaviour, so the 3.1 and 3.2 runs are unaffected.
+- **Process note:** the user asked to skip the short branch for this `src/` change (D0.1 05/12 addendum), so it goes to `main` directly. The new functions only add code: no existing function changed behaviour, so the 3.1 and 3.2 runs are unaffected.
 
 ### D3.3 Hyperparameter tuning (recorded from the roadmap)
 - **Proposal (roadmap ★):** a manual, guided search with few runs, each logged. **Scope proposed on 06/12:** tune only the **learning rate of feature extraction** (1e-4 is not from the slides, D3.9), with at most 2 extra values (3e-4 and 3e-5), on the best 3.2 base, before fine-tuning.
@@ -400,17 +400,17 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 
 ### D3.10 Fine-tuning settings (task 3.3, R3) (proposal, 06/12)
 - **Proposal:** start from the best 3.2 checkpoint (`models/3.2_fe_<base>_r2.keras`). Unfreeze only the **top block** of the base (VGG16: `block5_conv1` to the end, the last 3 convolutions, ~7.1 M weights; MobileNetV2: `block_16_expand` to the end). Keep BatchNorm frozen and in inference mode. Recompile with **RMSprop 1e-5** (1/10 of the 3.2 rate). Everything else as in 3.2: 224 px, light augmentation, `make_callbacks` defaults, ≤50 epochs, float32.
-- **Alternatives:** unfreeze blocks 4–5 (more capacity, more overfitting risk with 20k photos); unfreeze the whole base (rejected: CLAUDE.md rule 13, and the class says "a few top layers"); a learning rate of 1e-4 (the 3.2 rate: risks destroying the pretrained features); Adam (a second change against 3.2).
+- **Alternatives:** unfreeze blocks 4–5 (more capacity, more overfitting risk with 20k photos); unfreeze the whole base (rejected: the class says "a few top layers", CNN sl. 111); a learning rate of 1e-4 (the 3.2 rate: risks destroying the pretrained features); Adam (a second change against 3.2).
 - **Why:** this is the class order (CNN sl. 111–113): train the head on a frozen base first, so its large initial errors do not reach the pretrained weights; then adjust only the most task-specific layers. One change against 3.2 (which layers train, at a lower rate) keeps the comparison clean.
 - **Assumptions:** 1e-5 is standard practice, **not from the slides** [Inferred]. The ~7 M unfrozen weights may overfit: the 3.3 notebook compares the train–val gap before and after. If MobileNetV2 is dropped (D3.2), only the VGG16 run is needed.
-- **Source:** CNN sl. 111–113; CLAUDE.md §3.7 and rule 13; D3.9.
+- **Source:** CNN sl. 110–113; D3.9.
 - **In the code:** `src/models.py` (`FINE_TUNE_FROM`, `find_base`, `prepare_fine_tuning`); `notebooks/3.3_fine_tuning_r3.ipynb` (R3's notebook, prepared for R3; R3 may change it).
 - **Status:** open (roadmap vote). Closes with the 3.3 result.
 
 ### D3.11 Final evaluation protocol: the test set, once (tasks 3.6 and 4.7, R3) (proposal, 06/12)
 - **Proposal:** one function, `final_test_evaluation`, is the only code that reads the test set. It evaluates the chosen model on **all 7,250 test photos** and on the **6,484 photos from new photographers** (authors with no train photo of the same species). It writes the metrics (macro-F1, accuracy, top-5, sister-species error share, per species, per organ, confusion matrix) to `results/tables/TEST_<run>*` on Drive. It also writes a marker file and **refuses a second run** for the same model.
 - **Alternatives:** evaluate in a notebook cell by hand (rejected: easy to re-run after a change, which is a second look at the test set); only the full test set (rejected: D1.5 "Evaluation" requires both).
-- **Why:** the test number is the project's final result only if nothing was tuned on it (MLF sl. 7; CLAUDE.md rules 1, 2, 6). A guard in code is more reliable than a rule in a document.
+- **Why:** the test number is the project's final result only if nothing was tuned on it (MLF sl. 5–7; D2.1; D1.5 "Evaluation"). A guard in code is more reliable than a rule in a document.
 - **Assumptions:** "new photographer" uses the same definition as `01a` (cells 17, 36, 40). Checked on 06/12 on `data/selection.csv`: 11.2% of val and 10.6% of test are "seen". That leaves 6,484 test photos, at least 85 per species. With 85 photos the per-species F1 is noisier than with ≥111, so per-species claims on this subset need care. `force=True` exists only for a crash before anyone saw the numbers, and its use must be written here.
 - **Source:** D1.5 "Evaluation"; "Data leakage"; MLF sl. 7.
 - **In the code:** `src/data.py` (`seen_photographer`); `src/evaluate.py` (`final_test_evaluation`); `notebooks/3.6_final_evaluation_r3.ipynb`. Tested on 06/12 with a fake model, no TensorFlow: the files, the subset sizes and the organ counts (4,643 flower and 2,350 leaf) are correct, and the second run is refused.
@@ -419,7 +419,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 ### D3.12 Efficiency measures (task 3.5, R4) (proposal, 06/12)
 - **Proposal:** for every candidate model, in **one notebook, one session, one machine**: parameters (total / trainable), `.keras` file size (MB), **latency with batch 1** (median of 50 passes, ms), and throughput with batch 32 (ms per image). The results are joined with the validation metrics in `results/tables/3.5_efficiency.csv`.
 - **Alternatives:** only `infer_ms` from the training notebooks (rejected: measured in different sessions, batch 32 only, warm-up included, A3); measuring on a phone (rejected: no time, and it is not class material).
-- **Why:** the assignment counts "memory and running time" as evaluation measures and asks for the accuracy vs efficiency trade-off. Batch 1 is the closest proxy for "one photo in an app". Times measured on different machines cannot be compared (CLAUDE.md rule 15).
+- **Why:** the assignment counts "memory and running time" as evaluation measures and asks for the accuracy vs efficiency trade-off. Batch 1 is the closest proxy for "one photo in an app". Times measured on different machines cannot be compared.
 - **Assumptions:** a Colab T4 latency is not a phone latency: the report says "relative cost on one GPU", not "runs in X ms on a phone". It uses random images, so no data is touched.
 - **Source:** assignment ("Evaluation measure(s)", "Approach"); roadmap task 3.5; A3.
 - **In the code:** `src/evaluate.py` (`file_size_mb`, `latency_ms`); `notebooks/3.5_efficiency_r4.ipynb`.
@@ -440,12 +440,31 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Second anomaly, not explained:** train accuracy and loss got worse at epochs 15–16 (0.746 → 0.637; 0.87 → 1.48) while the learning rate was going down and validation did not change. Not seen in any other run. Possible causes not checked: an input-pipeline problem in the training cache after many hours, or a fault on the T4 [Inferred, not tested].
 - **Proposal (open, R4 as owner of the shared code, R1 for review):**
   1. Record in each notebook's conclusion whether the run was resumed, and at which epoch.
-  2. In `make_callbacks`, when the CSV log already exists, read its best `val_loss` and pass it to `ModelCheckpoint(initial_value_threshold=...)`, so a resume can never overwrite a better model. Not written yet: code change, needs a branch and PR (CLAUDE.md rule 20).
+  2. In `make_callbacks`, when the CSV log already exists, read its best `val_loss` and pass it to `ModelCheckpoint(initial_value_threshold=...)`, so a resume can never overwrite a better model. Not written yet: code change, needs a branch and PR (D0.1 05/12 addendum).
   3. If the 3.2 number matters for the report's argument, re-run it in one session (~40 min of T4, estimate). Otherwise report it with the caveat.
 - **Alternatives:** do nothing and state the caveat (cheapest; the conclusion "not better than the reference" holds for every epoch 8–19, all below 0.716 validation accuracy).
 - **Source:** `notebooks/3.2_feature_extraction_r2.ipynb` cell 8 output; Drive file dates and `logs/3.2_fe_vgg16_r2.csv` (read 07/12); `src/train.py`.
 - **Status:** open (proposal, 07/12).
-- **07/12, re-run or not (asked by the group):** recommendation **not to re-run** now: the conclusion holds for every logged epoch; the checkpoint used by 3.3 (epoch 9) is before the epoch 15–16 anomaly, and 3.3 retrains the head anyway; ~40 min of T4 go better to 3.3. Re-run only if T4 quota is left after 3.3 or the report needs a clean 3.2 curve figure; then do it **before** 3.3 and under a **new** `RUN_NAME` (e.g. `3.2_fe_vgg16_r2_rerun`), never the old one, which would resume the broken run (CLAUDE.md rule 19). The 3.1 and 3.2 notebook conclusions were filled in on 07/12 (text review T6).
+- **07/12, re-run or not (asked by the group):** recommendation **not to re-run** now: the conclusion holds for every logged epoch; the checkpoint used by 3.3 (epoch 9) is before the epoch 15–16 anomaly, and 3.3 retrains the head anyway; ~40 min of T4 go better to 3.3. Re-run only if T4 quota is left after 3.3 or the report needs a clean 3.2 curve figure; then do it **before** 3.3 and under a **new** `RUN_NAME` (e.g. `3.2_fe_vgg16_r2_rerun`), never the old one, which would resume the broken run (README, `RUN_NAME` rule). The 3.1 and 3.2 notebook conclusions were filled in on 07/12 (text review T6).
+
+### D3.15 Ablation: class CNN vs our CNN, one change at a time (proposal, 08/12)
+- **Context:** `baseline_cnn`, the from-scratch reference (D2.3), is not the class CNN (CNN sl. 91–108). Phase 2 compared them (`class_cnn` 0.579, re-run 0.604, vs `baseline_cnn` 0.662 macro-F1), but the two runs differ in **five** things at once, so they cannot say which difference matters: (a) 4 vs 5 convolutions (32-64-128-128 vs 32-64-128-256-256); (b) 150 vs 180 px; (c) Dense(512) head vs none; (d) training schedule (RMSprop 1e-4 fixed, patience 15, ≤100 epochs vs 1e-3 + `ReduceLROnPlateau`, patience 10, ≤50 epochs); (e) class vs light augmentation. The report must justify the deviations, not only state that ours scored higher.
+- **Proposal:** a one-off ablation from the class end. Start `class_cnn_light` = the class network and schedule exactly as taught, with the reference's light augmentation (same pipeline, seed, callbacks helper and evaluation as `baseline_cnn`). Then one variant per deviation: `depth5` (a), `px180` (b), `no_dense` (c), `lr1e3` (d). (e) needs no run: phase 2 `class_cnn` vs `class_cnn_light` differ only in augmentation. With all four changes (a)–(d) the network **is** `baseline_cnn`, so the ablation links the two models of the report.
+- **Decision rule, fixed before the runs:** if `class_cnn_light` beats `baseline_cnn` (3.1 `reference` run, 0.662) by **0.03 or more** macro-F1, propose it as the new reference; otherwise keep `baseline_cnn` and use the ablation table as the justification of its deviations. Differences under 0.03 are treated as noise (D3.13; A7). Either outcome goes to a group vote.
+- **Alternatives:** (1) cite only the phase 2 comparison (no GPU cost, but it cannot attribute the gap; rejected because the report and the defense need "why each deviation"); (2) give the class CNN the reference's callbacks too (the request as first written; rejected: with 1e-4 and `ReduceLROnPlateau` the class CNN's rate fell to 7.8e-7 and it stalled at 0.505, and a 50-epoch cap would cut runs that needed 58–84 epochs, so it would handicap the class model); (3) change one thing at a time from the `baseline_cnn` end instead (equally valid; the class end was chosen because the question is "why did we move away from the class model"); (4) a full factorial of the 4 changes (16 runs, would show interactions; far beyond the T4 budget).
+- **Why (d) is bundled:** learning rate, `ReduceLROnPlateau`, patience and epoch cap were set together for each model, and splitting them would add runs whose settings nobody chose for a reason. The report must say that (d) is a bundle.
+- **Assumptions:**
+  - One seed per run; differences under ~0.03 macro-F1 are noise (two repeated runs only: 0.000 and +0.025).
+  - Single changes from the class end do not show interactions (a change may help only together with another one).
+  - `infer_ms` comes from separate sessions, so it is a rough guide; comparable latency is the 3.5 notebook's job (D3.12).
+  - GPU cost about 20–35 min per run, ~2–2.5 h for all five [estimate from the phase 2 run lengths, not measured]. Fine-tuning (3.3) has priority. Run order: `class_cnn_light` (needed for the decision), `lr1e3`, `no_dense`, `depth5`, `px180`.
+- **Parameters (checked offline 08/12 by layer arithmetic):** the arithmetic reproduces `baseline_cnn` exactly (1,229,396) and `class_cnn` (3,462,868). Variants: `class_cnn_light` and `lr1e3` 3,462,868; `depth5` 4,266,068; `px180` 5,560,020 (the Dense(512) layer grows with the input); `no_dense` 366,292. The notebook asserts these counts.
+- **Class-only check (D0.5):** convolutions, max pooling, Dropout, Dense, RMSprop, EarlyStopping and `ReduceLROnPlateau` are all class material (CNN sl. 91–108; MLF sl. 31–33; CB sl. 3–8). Nothing new is introduced.
+- **Source:** CNN sl. 91–108 (the class network and its training); MLF sl. 35 (workflow: baseline, then improve on validation); DECISIONS "Validation results" (phase 2 numbers and the `ReduceLROnPlateau` finding), D2.2, D2.3, D3.7, D3.13; group request of 08/12.
+- **In the code:** `src/models.py` `build_class_variant` (new; `build_baseline_cnn` and `build_class_cnn` untouched, so phase 2 and 3.1 stay reproducible); `notebooks/3.1b_class_vs_own_ablation_r2.ipynb` (one `VARIANT` per run; the last cells build the table and print the decision from the rule above; table saved to Drive `results/tables/3.1b_ablation_table.csv`, curves to `results/figures/3.1b_ablation_<variant>_r2_curves.png`). Validation only: the notebook never loads the test set.
+- **Result:** not run yet. No numbers until the runs; fill in from the notebook's table cell.
+- **Decided by:** requested by the group on 08/12; design proposed by R2 (with Claude), 08/12. Needs a group vote (design, and later the result).
+- **Status:** open (proposal, 08/12). Related: D2.3 (reference), D3.6 (resolution: `px180` gives a from-scratch 150 vs 180 comparison, which D2.4 asked for).
 
 ## Phase 4 · Error analysis
 
@@ -460,7 +479,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 
 ## Review of R1 (Data) · 02/12
 
-Review of the R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), against CLAUDE.md, the roadmap and the repo, by R2.
+Review of the R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), against the assignment, the class material, the roadmap and the repo, by R2.
 
 **Verdict:** R1 is complete for phases 1 and 2. Task 5.5 (dataset link in the report) is due in week 7. The data work is sound: a reproducible species rule, no strict leakage, the photographer leak measured, and the test set never used to evaluate a model. R1 also covered work beyond the role (the four phase 2 runs, the error-analysis evidence, this log and the defense questions).
 
@@ -477,7 +496,7 @@ Review of the R1 work (roadmap tasks 1.2, 1.3, 1.6, 2.1, 2.2, 2.3), against CLAU
 | 9 | `data/README.md` hard-coded the owner's Drive path | Points to `setup()` and `make_datasets` | `data/README.md` |
 
 Left as they are, on purpose:
-- The paths hard-coded in `02_baseline_cnn.ipynb`'s own cells: it is R1's notebook and the record of the phase 2 runs (CLAUDE.md rule 18). New notebooks use `src.config`.
+- The paths hard-coded in `02_baseline_cnn.ipynb`'s own cells: it is R1's notebook and the record of the phase 2 runs (one notebook per person, README). New notebooks use `src.config`.
 - The 23 MB `01_exploration.ipynb`: its image outputs are evidence for 1.6. Packaging is D5.4 (R4).
 - R1's roadmap comment on D2.2 says "validation 55%" for `class_cnn_noreg`; the log says 54% (0.548). R1 to correct that comment.
 
@@ -500,17 +519,17 @@ Requested by the group on 07/12 ("review every text, cross-check with the guidel
 |---|---|---|---|---|
 | T1 | `README.md` index and tree | Missing notebooks 3.3, 3.5, 3.6 and `src/gradcam.py`, `src/plots.py` | — | Fixed 07/12 |
 | T2 | `README.md`, Colab step 3 | Said `setup()` "turns on mixed precision"; the phase 3 notebooks call `setup(mixed_precision=False)` (D3.7 ★) | D3.7 | Fixed 07/12: "optionally" |
-| T3 | D2.4 vs D2.3 / 3.1 | D2.4 (closed) says 150 px for scratch CNNs, but the reference and the 3.1 runs are at 180 px, and VGG16 at 224 px | D2.4; CLAUDE.md rule 15 | Open in D3.6: decide in the meeting |
-| T4 | D3.2, D3.9, D3.10, `3.2` and `3.3` notebook text, `3.5` candidates, `src/models.py` | MobileNetV2 and the GAP head are not class material | Group request 07/12; CLAUDE.md §3.7 | D0.5 proposal |
+| T3 | D2.4 vs D2.3 / 3.1 | D2.4 (closed) says 150 px for scratch CNNs, but the reference and the 3.1 runs are at 180 px, and VGG16 at 224 px | D2.4; one change at a time | Open in D3.6: decide in the meeting |
+| T4 | D3.2, D3.9, D3.10, `3.2` and `3.3` notebook text, `3.5` candidates, `src/models.py` | MobileNetV2 and the GAP head are not class material | Group request 07/12; CNN sl. 78–80, 110–113 | D0.5 proposal |
 | T5 | `training_template.ipynb` (R4) | Uses mixed precision, Adam, global average pooling, 224 px for a scratch CNN: none of these is the group protocol or class material | D3.7, D0.5 | Owner (R4) after the vote |
-| T6 | `3.1` and `3.2` notebooks, header cells | Still say "Status (02/12): code ready, not run yet"; the "Conclusions" tables are empty although both runs finished | CLAUDE.md §6.6 | Owner (R2): fill in from D3.8 and D3.9 (07/12) |
-| T7 | `experiments.csv` (Drive), rows 1–4 | Author column has a member's name (public repo prints it in notebook outputs) | CLAUDE.md "No personal names" | Owner of the Drive file: replace with R1; outputs already scrubbed |
+| T6 | `3.1` and `3.2` notebooks, header cells | Still say "Status (02/12): code ready, not run yet"; the "Conclusions" tables are empty although both runs finished | Decision-log rule (header of this file) | Owner (R2): fill in from D3.8 and D3.9 (07/12) |
+| T7 | `experiments.csv` (Drive), rows 1–4 | Author column has a member's name (public repo prints it in notebook outputs) | README, "No personal names" | Owner of the Drive file: replace with R1; outputs already scrubbed |
 | T8 | `experiments.csv`, 3.2 row | `epochs` = 12 (CSV rows after the resume), the run had 19 epochs | D3.14 | Note in D3.9; fix the row by hand |
 | T9 | `report/01_task_definition.md` | Good against the assignment (input/output, real problem, scope argued both ways). Missing: one sentence on *why it matters* beyond apps (e.g. look-alike species in the field), and the word count to fit 5 pages: ~330 words now, keep it under ~450 | Assignment "Task definition" | R5 |
 | T10 | Report plan ("Report kit") | No section yet for "Evaluation", "Approach" and "Error analysis"; the take-away message the assignment asks for is not written anywhere | Assignment, four points | R5: draft from D1.4, D3.9, D3.14 and the "Leitura dos resultados" page |
 | T11 | Report kit, A10 | Lists MobileNetV2 as a possible exception | D0.5 | Update when D0.5 is voted |
 | T12 | `data/README.md` | "License: CC BY 4.0" is the dataset record; the images themselves are mostly CC BY-SA (305,614 of 306,087, `01a` §4.4). Not wrong, but the report must cite both correctly | `01a` | R5, in the report |
-| T13 | CLAUDE.md §4 | Says the class example's resolution decision is "150 px for scratch"; same conflict as T3 | — | Not in git; group-folder copy, update after D3.6 |
+| T13 | Group guidelines file (not in git) | Says the class example's resolution decision is "150 px for scratch"; same conflict as T3 | — | Update the group-folder copy after D3.6 |
 
 - **Not a problem (checked):** no number in `README.md`, `data/README.md` or the report draft contradicts the notebooks; the test set is never read by any notebook that ran (only metadata counts in `01`/`01a`); augmentation is train-only in every model; no statistic is computed on val/test.
 - **Recorded by:** R? (with Claude), 07/12.
@@ -561,7 +580,7 @@ Requested by the group on 07/12 ("review every text, cross-check with the guidel
 - **Why:** the report has 5 pages, so every figure must make its point at a glance (grading point 4, report quality). The highlight is chosen per chart to match the project's message: in the confusion matrix, the sister-species cells (label `i` vs `i ^ 1`, D1.5), which are the error type the project measures.
 - **Assumptions:** (1) the "NOVA" colour scheme of `TemplateNOVAIMS_2526_v2.pptx` (OneDrive `NOVA IMS - PG_EDSA/`, `theme1.xml`: green `#0EE071`, blue `#3777FF`, magenta `#FF009C`, yellow `#F6DA00`, red `#FF4011`, black, white) is the school's official palette; the web search found no public brand guide to confirm it. (2) IBCS is applied as we read it (SUCCESS rules: say, unify, condense, check, express, simplify, structure), not certified; it is **not** class material [Inferred]. (3) IBCS variance colours (green good, red bad) map to NOVA green/red; no chart uses them yet.
 - **Source:** NOVA IMS template (above); IBCS Standards (ibcs.com), external to the course.
-- **In the code:** `src/plots.py`; `src/evaluate.py` (`plot_history`, `plot_confusion`, so `3.1` and `3.2` get the style without editing them); chart cells of `01_exploration` (images per species, image sizes) and `01a_metadata_exploration` (photos per species, photos per organ). **Not edited** (CLAUDE.md rule 18): `02_baseline_cnn` (phase 2 record, its figures come from a finished GPU run), `training_template` (its curves cell should call `src.evaluate.plot_history` when D3.7 is voted). Saved outputs of `01`/`01a` keep the old look until the notebooks are re-run.
+- **In the code:** `src/plots.py`; `src/evaluate.py` (`plot_history`, `plot_confusion`, so `3.1` and `3.2` get the style without editing them); chart cells of `01_exploration` (images per species, image sizes) and `01a_metadata_exploration` (photos per species, photos per organ). **Not edited** (one notebook per person, README): `02_baseline_cnn` (phase 2 record, its figures come from a finished GPU run), `training_template` (its curves cell should call `src.evaluate.plot_history` when D3.7 is voted). Saved outputs of `01`/`01a` keep the old look until the notebooks are re-run.
 - **Decided by:** proposed 05/12 (with Claude); to confirm with the group.
 - **Status:** open (proposal, 05/12).
 
@@ -569,7 +588,7 @@ Requested by the group on 07/12 ("review every text, cross-check with the guidel
 
 ## Report kit (for R5)
 
-Everything the report needs, in one place. The report has 5 pages (Arial 11), annexes are not read, and every number must come from a logged run or a notebook output (CLAUDE.md rule 23).
+Everything the report needs, in one place. The report has 5 pages (Arial 11), annexes are not read, and every number must come from a logged run or a notebook output.
 
 ### Where each part of the report comes from
 
@@ -584,19 +603,19 @@ Everything the report needs, in one place. The report has 5 pages (Arial 11), an
 
 | # | Assumption | Why it matters | Source |
 |---|---|---|---|
-| A1 | Validation numbers only chose the model; the final result is the test set, measured once | Validation scores are optimistic (MLF sl. 5-7) | "Data leakage"; CLAUDE.md rule 2 |
+| A1 | Validation numbers only chose the model; the final result is the test set, measured once | Validation scores are optimistic (MLF sl. 5-7) | "Data leakage"; MLF sl. 5-6 |
 | A2 | Train accuracy in the curves is measured with augmentation and dropout active | Explains why train can sit close to or below validation | `src/evaluate.py`, `plot_history` |
 | A3 | Inference time = one `model.predict` over validation, batch 32, Colab T4, including warm-up, divided by the number of images; same method for every run | Comparable across runs, not an absolute phone latency | `src/evaluate.py`; D1.4 |
 | A4 | Photos are resized to a square without keeping the 3:4 ratio | Slight distortion, the same in every split | Defense question 24 |
 | A5 | 10.6% of test photos come from photographers seen in training: report the full test set and the new-photographers-only test set | Partial leakage | D1.5 "Evaluation"; task 4.7 |
-| A6 | The Pl@ntNet-300K paper uses 1,000 classes; we use 20 | Its numbers are context, not a comparison (CLAUDE.md rule 16) | D1.3 |
+| A6 | The Pl@ntNet-300K paper uses 1,000 classes; we use 20 | Its numbers are context, not a comparison | D1.3 |
 | A7 | One seed (42) per configuration; run-to-run noise not measured yet (the 3.1 `reference` re-run is the first estimate) | Small differences between runs may be noise | D3.7, D3.8 |
 | A8 | The species, organs and 1,000-photo cap are fixed by a rule, not by results | Answers "did you pick easy species?" | D1.5 |
-| A9 | The organ label is never a model input; it is only used to analyse errors | Avoids a shortcut (*T. zebrina* is 95% leaves) | CLAUDE.md rule 7 |
+| A9 | The organ label is never a model input; it is only used to analyse errors | Avoids a shortcut (*T. zebrina* is 95% leaves) | `01_exploration` (organ counts) |
 | A10 | MobileNetV2 and batch normalization were not covered in class | They need a justification if used (07/12: D0.5 proposes not using them) | D3.2, D3.8, D0.5 |
 | A11 | Feature extraction runs at 224 px, the scratch reference at 180 px unless D3.6 decides otherwise | The resolution difference must be stated if it stays | D3.6 |
 
-### Not final yet: do not present as decided (CLAUDE.md rule 24)
+### Not final yet: do not present as decided
 D3.1, D3.2, D3.6, D3.7 (roadmap votes); D3.8, D3.9 (close with the runs); D5.4. All phase 3 results are pending.
 - **06/12:** also open: D3.3, D3.4, D3.10, D3.11, D3.12, D3.13 and D4.3 (proposals, roadmap votes). Phase 3 results so far: only the 3.1 `reference` run (D3.8).
 - **07/12:** phase 3 results so far: 3.1 `reference` (0.662, D3.8) and 3.2 VGG16 (0.636, D3.9, with the D3.14 caveats). Also open: D3.14.
@@ -647,3 +666,4 @@ Preparation for the oral defense: each likely question and where its answer is j
 | 36 | Why is a pretrained VGG16 not better than your small CNN? | With a frozen base it only reuses ImageNet features; they separate species by colour and shape but not the fine detail of our look-alike pairs, and its 6.4 M-weight head overfits. −0.026 is within noise, at 17× the parameters. Fine-tuning tests the next step. | D3.9 (07/12 result); CNN sl. 111–113 |
 | 37 | Validation loss went up but accuracy did not drop. How? | The loss also punishes confident mistakes; the model became more confident on the photos it gets wrong while getting the same share right. That is why we stop on loss, not accuracy. | D3.9 (07/12 result); `3.2` curves |
 | 38 | Your VGG16 run was interrupted. Can you trust it? | Partly: the resume kept weights and learning rate, but the callbacks restarted; we state it, and every resumed epoch is below the reference anyway. | D3.14 |
+| 39 | Why didn't you just use the CNN from class? | We tested it: same pipeline, then one change at a time towards ours (depth, input size, Dense(512), learning-rate schedule, augmentation). The table shows which change moved macro-F1 beyond the 0.03 noise level (fill in after the runs). | D3.15; `3.1b` notebook |

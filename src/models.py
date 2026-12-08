@@ -4,7 +4,7 @@ feature extraction with a pretrained base (3.2).
 All models take uint8 images (0-255) from src.data.make_datasets and do their own
 scaling, so the same pipeline serves every model:
 - from scratch: Rescaling(1/255)                       [CNN sl. 95]
-- pretrained:   the base's own preprocess_input, no /255 [CNN sl. 117; CLAUDE.md rule 14]
+- pretrained:   the base's own preprocess_input, no /255 [CNN sl. 117]
 
 The last Dense layer is always float32, so the models also work with mixed precision.
 
@@ -87,6 +87,44 @@ def build_class_cnn(img_size=150, regularize=True, num_classes=config.NUM_CLASSE
     if regularize:
         x = layers.Dropout(0.5)(x)
     x = layers.Dense(512, activation='relu')(x)
+    outputs = layers.Dense(num_classes, activation='softmax', dtype='float32')(x)
+    return keras.Model(inputs, outputs, name=name)
+
+
+# --- 3.1b Ablation: class CNN -> baseline_cnn, one change at a time (D3.15) ------------
+
+
+def build_class_variant(img_size=150, blocks='class', dense=512, augmentation='light',
+                        num_classes=config.NUM_CLASSES, name='class_variant'):
+    """The class CNN (CNN sl. 107) with each of baseline_cnn's deviations as a switch.
+
+    Defaults = the class network with light augmentation (`class_cnn_light`, D3.15):
+      blocks='class': Conv 32-64-128-128, each followed by 2x2 max pooling
+      blocks='own':   Conv 32-64-128-256 with pooling + Conv 256 without (baseline_cnn's stack)
+      dense=512:      Flatten -> Dropout(0.5) -> Dense(512) -> softmax  (class head)
+      dense=0:        Flatten -> Dropout(0.5) -> softmax                (baseline_cnn's head)
+    With img_size=180, blocks='own', dense=0 it is the same network as build_baseline_cnn
+    (1,229,396 parameters). The learning rate and schedule are set at compile/fit time.
+    Existing builders are untouched, so the phase 2 and 3.1 runs stay reproducible.
+    """
+    inputs = keras.Input(shape=(img_size, img_size, 3))
+    x = _augment(inputs, augmentation)
+    x = layers.Rescaling(1. / 255)(x)
+    if blocks == 'class':
+        for filters in (32, 64, 128, 128):
+            x = layers.Conv2D(filters, 3, activation='relu')(x)
+            x = layers.MaxPooling2D(2)(x)
+    elif blocks == 'own':
+        for filters in (32, 64, 128, 256):
+            x = layers.Conv2D(filters, 3, activation='relu')(x)
+            x = layers.MaxPooling2D(2)(x)
+        x = layers.Conv2D(256, 3, activation='relu')(x)
+    else:
+        raise ValueError(f"blocks must be 'class' or 'own', not {blocks!r}")
+    x = layers.Flatten()(x)
+    x = layers.Dropout(0.5)(x)
+    if dense:
+        x = layers.Dense(dense, activation='relu')(x)
     outputs = layers.Dense(num_classes, activation='softmax', dtype='float32')(x)
     return keras.Model(inputs, outputs, name=name)
 
@@ -185,7 +223,7 @@ def build_feature_extractor(base='vgg16', img_size=config.IMG_SIZE, head=None, d
 
 # --- 3.3 Fine-tuning (R3) -------------------------------------------------------------
 # Proposal D3.10 (open, roadmap vote). Starts from the best 3.2 checkpoint, never from
-# scratch: feature extraction first, fine-tuning second (CNN sl. 111-113; CLAUDE.md rule 13).
+# scratch: feature extraction first, fine-tuning second (CNN sl. 111-113).
 
 # First layer to unfreeze, per base: only the top block, as in class (CNN sl. 112-113).
 FINE_TUNE_FROM = {
@@ -212,7 +250,7 @@ def prepare_fine_tuning(model, base='vgg16', unfreeze_from=None, learning_rate=1
       MobileNetV2; VGG16 has none).
     - learning_rate 1e-5 = 1/10 of the feature-extraction rate (1e-4). Low, so the
       pretrained weights are adjusted, not destroyed [Inferred: standard practice, not on
-      the slides; CLAUDE.md §3.7]. Same optimizer (RMSprop) as 3.2, so only the unfrozen
+      the slides]. Same optimizer (RMSprop) as 3.2, so only the unfrozen
       layers and the rate change.
     Returns the model, recompiled. Call count_params(model) to check the trainable count.
     """

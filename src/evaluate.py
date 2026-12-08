@@ -87,7 +87,7 @@ def latency_ms(model, img_size, batch_size=1, repeats=50, warmup=5):
     """Median time of one forward pass on a batch of `batch_size` random images, in ms.
 
     batch_size=1 is closest to one photo in an app. Run every model on the same machine
-    (CLAUDE.md rule 15): numbers from different GPUs or a CPU are not comparable.
+    (one change at a time): numbers from different GPUs or a CPU are not comparable.
     """
     x = np.random.randint(0, 256, (batch_size, img_size, img_size, 3)).astype('uint8')
     for _ in range(warmup):
@@ -127,7 +127,7 @@ def final_test_evaluation(model, run_name, img_size, out_dir=None, force=False):
     marker = out_dir / f'TEST_{run_name}.json'
     if marker.exists() and not force:
         raise RuntimeError(f'{marker} exists: the test set was already evaluated for this model. '
-                           'It is used once (CLAUDE.md rule 1); read the saved results instead.')
+                           'It is used once (MLF sl. 7; D3.11); read the saved results instead.')
 
     sel = load_selection()
     ds = make_datasets(img_size=img_size, splits=('test',), sel=sel, allow_test=True)
