@@ -70,8 +70,12 @@ def set_seeds(seed=None):
 def setup(data=True, mixed_precision=True, seed=None):
     """GPU, seeds, Drive folders, data on the local disk and (optionally) mixed precision.
 
-    mixed_precision=True trains in float16 on the T4 (close to twice as fast).
-    The model's last layer must then have dtype="float32".
+    Default mixed precision (mixed_float16), the phase 3 protocol from 12/12 (D3.7): faster
+    GPU arithmetic on the T4 (by how much is measured on the first runs), accuracy about the
+    same. Its results are not comparable with float32 runs, so every model the report
+    compares is (re)trained this way; the 3.1b ablation passes mixed_precision=False to stay
+    comparable with its own float32 runs. The model's last layer must have dtype="float32",
+    and Keras wraps the optimizer in a LossScaleOptimizer automatically at compile.
     """
     if config.IN_COLAB and not config.DRIVE_DIR.exists():
         raise FileNotFoundError(

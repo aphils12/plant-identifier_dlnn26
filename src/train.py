@@ -29,11 +29,16 @@ def make_callbacks(run_name, monitor="val_loss", mode="min", patience=10, reduce
         keras.callbacks.BackupAndRestore(str(config.CHECKPOINTS_DIR / run_name)),
         keras.callbacks.ModelCheckpoint(str(config.MODELS_DIR / f"{run_name}.keras"),
                                         monitor=monitor, mode=mode, save_best_only=True),
+    ]
+    # ReduceLROnPlateau writes the current rate into the epoch's logs, so it must come
+    # before CSVLogger for the log to get a learning_rate column. It changes no result:
+    # callbacks run in list order and none of the others reads the rate.
+    if reduce_lr:
+        cbs.append(keras.callbacks.ReduceLROnPlateau(monitor=monitor, mode=mode,
+                                                     factor=lr_factor, patience=lr_patience))
+    cbs += [
         keras.callbacks.CSVLogger(str(config.LOGS_DIR / f"{run_name}.csv"), append=True),
         keras.callbacks.EarlyStopping(monitor=monitor, mode=mode, patience=patience,
                                       restore_best_weights=True),
     ]
-    if reduce_lr:
-        cbs.append(keras.callbacks.ReduceLROnPlateau(monitor=monitor, mode=mode,
-                                                     factor=lr_factor, patience=lr_patience))
     return cbs

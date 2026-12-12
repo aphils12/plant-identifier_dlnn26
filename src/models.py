@@ -22,7 +22,13 @@ from src import config
 
 
 def light_augmentation():
-    """The `baseline_cnn` augmentation: the reference since D2.2 (closed 02/12)."""
+    """The `baseline_cnn` augmentation: the reference since D2.2 (closed 02/12).
+
+    RandomRotation takes a fraction of a full turn: 0.1 = up to ±36°, close to the class's
+    ±40°. Zoom (0.2) and flip are the same as the class's. What makes it "light" is that it
+    has no shifts (the class moves the image up to 20% sideways and up/down) and fills
+    the empty corners by reflection instead of repeating the edge pixels.
+    """
     return keras.Sequential([
         layers.RandomFlip('horizontal'),
         layers.RandomRotation(0.1),
@@ -31,7 +37,11 @@ def light_augmentation():
 
 
 def class_augmentation():
-    """The class's ImageDataGenerator transforms (CNN sl. 108), without shear (D2.2)."""
+    """The class's ImageDataGenerator transforms (CNN sl. 108), without shear (D2.2).
+
+    Up to ±40° rotation, shifts up to 20%, zoom 0.2, flip; empty corners filled with the
+    nearest edge pixels. Differs from light_augmentation mainly by the shifts.
+    """
     return keras.Sequential([
         layers.RandomRotation(40 / 360, fill_mode='nearest'),
         layers.RandomTranslation(0.2, 0.2, fill_mode='nearest'),
