@@ -456,6 +456,30 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
   - *New guard:* the notebook refuses to train if a backup, log or model with its run name already exists on Drive (the cause of the 3.2b resume).
   - *Assumption:* the re-run lands within about 0.03 of 0.664. If it does not, the noise is larger than D3.13 assumes, and every comparison under 0.03 needs a second look.
   - *Decided by:* R2, 13/12.
+- **13/12, later: the re-run is named `3.2_fe_mobilenetv2_mp_v3_r2`** (supersedes the name above).
+  - *What happened:* the v2 try was cut at epoch 20 (val accuracy about 0.70 at epochs 17–19). Its session was ended by mistake from Colab's *Runtime > Manage sessions*, which closed both sessions on the VM, not only the idle one.
+  - *Not resumed:* a resumed run does not restore the state of EarlyStopping, ReduceLROnPlateau and ModelCheckpoint (D3.14), and the point of this re-run is a clean model plus a noise measurement. The partial v2 files on Drive stay there, unused.
+  - *For fine-tuning:* R3 uses `FE_RUN = "3.2_fe_mobilenetv2_mp_v3_r2"`.
+  - *Lesson:* to free an idle kernel, restart it from VS Code. Do not use *Manage sessions* while a run is going.
+  - *Decided by:* R2, 13/12.
+- **13/12, v3 result: identical to the first run.** `3.2_fe_mobilenetv2_mp_v3_r2` gave the same numbers as `3.2_fe_mobilenetv2_mp_r2` (00:00) to 4 decimals:
+  - accuracy 0.7128, macro-F1 0.6644, top-5 0.9409, sister share 35.05%, flower/leaf 0.774/0.604;
+  - 38 epochs, best val loss 0.946 at epoch 28;
+  - its epochs 17–19 also match the cut v2 try.
+  - *What differs:* only the timings, `infer_ms` 1.79 vs 1.85 and train time 30.2 vs 30.4 min. The two runs used different VMs (High-RAM and standard T4).
+  - *Meaning:* with seed 42 (`keras.utils.set_random_seed`), training on the T4 is **deterministic** here, mixed precision included. Good for the report: runs are reproducible.
+  - *Correction to the "bonus" above:* a same-seed re-run measures **no** noise, so the 0.03 threshold (D3.13) is still an assumption. See D3.13, 13/12.
+  - *For fine-tuning:* `models/3.2_fe_mobilenetv2_mp_v3_r2.keras` is a clean copy of the first run's model; R3 uses `FE_RUN = "3.2_fe_mobilenetv2_mp_v3_r2"`. The MobileNetV2 figures in the report stay 0.664 (either run).
+  - *Source:* `notebooks/3.2_feature_extraction_mobilenetv2_r2.ipynb`; `experiments.csv` on Drive (rows of 13/12 00:00 and 13:59), read 13/12. *Recorded by:* R2 (with Claude), 13/12.
+- **13/12, one notebook per 3.2 model:** `notebooks/3.2_feature_extraction_r2.ipynb` is replaced by one notebook per model:
+  - `3.2_feature_extraction_vgg16_r2.ipynb` (class head), new;
+  - `3.2b_vgg16_gap_head_r2.ipynb` (pooled head);
+  - `3.2_feature_extraction_mobilenetv2_r2.ipynb`.
+  - *Why:* the shared notebook held every run in turn by changing `BASE`, and each run overwrote the outputs of the one before. The VGG16 mixed-precision outputs were lost that way, and the 13/12 wrong-kernel incident started there.
+  - *Where the old notebook is:* git commit `1107e4b` keeps it, with the first MobileNetV2 run's outputs and the 13/12 conclusions for both bases. Earlier entries in this file that cite `3.2_feature_extraction_r2.ipynb` refer to that file in git history.
+  - *VGG16 re-run:* the VGG16 notebook re-runs the class-head run under a new name, `3.2_fe_vgg16_mp_v2_r2` (about 15 min on the T4), to put its outputs and curves back in the repo as evidence for D3.9 and defense questions 42 and 44. *Assumption:* it repeats 0.585 exactly, because training is deterministic with seed 42 (MobileNetV2 v3). If not, that goes in the report.
+  - *Fine-tuning:* the VGG16 fine-tuning starting point does not change (`3.2_fe_vgg16_gap_mp_r2`, the best VGG16 feature extractor).
+  - *Decided by:* R2, 13/12.
 
 ### D3.5 Class imbalance
 - **Decision:** no class weights or oversampling: the training set is already balanced by the 1,000-photo cap (885 to 1,000 per species, at most 1.13×). The imbalance that remains, in validation and test (111 to 766), is handled with macro-F1 (D1.4).
@@ -560,6 +584,10 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **In the code:** `notebooks/3.6_final_evaluation_r3.ipynb` (step 1 cells).
 - **Status:** open (roadmap vote).
 - **13/12: closed in the roadmap by R2** with the ★ (best validation macro-F1; within 0.03, the cheaper model by latency, then file size; votes R1, R2). Fixed before 3.3 runs, as the rule requires. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
+- **13/12, where the 0.03 threshold comes from:** it is still an **assumption**. A same-seed re-run of MobileNetV2 reproduced every number exactly (D3.9, v3), so it cannot measure noise. Two sources of noise remain unmeasured:
+  - *Validation-sample noise* (which 7,243 photos happen to be in val). Measurable for free: a bootstrap of the val predictions of a saved model, run on CPU with no training. This is the priority.
+  - *Training noise* (initial weights, data order, augmentation). It needs the same run with other seeds (for example 43 and 44). The cheapest is MobileNetV2 feature extraction (about 30 min per seed on the T4). Optional, if GPU time allows.
+  - Until one of them is measured, the report calls 0.03 an assumed threshold. [Inferred: the two noise sources are standard practice, not on the slides.] Recorded by R2 (with Claude), 13/12.
 
 ### D3.14 Resuming a run after a Colab disconnect (found on 07/12)
 - **What happened:** `3.2_fe_vgg16_r2` was resumed with `BackupAndRestore` at epoch 8. On Drive, the `.keras` file was created on 06/12 at 02:14 (first session) and the CSV log at 20:59 (second session). The log holds only epochs 8–19.

@@ -24,7 +24,9 @@ Everything in the project, and where to find it. The folder tree is in [Reposito
 | | From-scratch CNNs (phase 2) | [`02_baseline_cnn`](notebooks/02_baseline_cnn.ipynb) |
 | | Own model with regularization (task 3.1) | [`3.1_own_model_r2`](notebooks/3.1_own_model_r2.ipynb) |
 | | Ablation: class CNN vs our CNN, one change at a time | [`3.1b_class_vs_own_ablation_r2`](notebooks/3.1b_class_vs_own_ablation_r2.ipynb) |
-| | Transfer learning: feature extraction (task 3.2) | [`3.2_feature_extraction_r2`](notebooks/3.2_feature_extraction_r2.ipynb) |
+| | Transfer learning: feature extraction, VGG16 with the class head (task 3.2) | [`3.2_feature_extraction_vgg16_r2`](notebooks/3.2_feature_extraction_vgg16_r2.ipynb) |
+| | Transfer learning: feature extraction, VGG16 with a pooled head (task 3.2) | [`3.2b_vgg16_gap_head_r2`](notebooks/3.2b_vgg16_gap_head_r2.ipynb) |
+| | Transfer learning: feature extraction, MobileNetV2 (task 3.2) | [`3.2_feature_extraction_mobilenetv2_r2`](notebooks/3.2_feature_extraction_mobilenetv2_r2.ipynb) |
 | | Transfer learning: fine-tuning (task 3.3, not run yet) | [`3.3_fine_tuning_r3`](notebooks/3.3_fine_tuning_r3.ipynb) |
 | | Efficiency of the candidate models (task 3.5, not run yet) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
 | | Final model and test set, once (tasks 3.6 and 4.7, not run yet) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
