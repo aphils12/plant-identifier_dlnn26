@@ -606,7 +606,17 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
   - *Validation-sample noise* (which 7,243 photos happen to be in val). Measurable for free: a bootstrap of the val predictions of a saved model, run on CPU with no training. This is the priority.
   - *Training noise* (initial weights, data order, augmentation). It needs the same run with other seeds (for example 43 and 44). The cheapest is MobileNetV2 feature extraction (about 30 min per seed on the T4). Optional, if GPU time allows.
   - Until one of them is measured, the report says the threshold rests on these three repeats only.
-- **13/12, fourth repeat:** the VGG16 Flatten re-run (`3.2_fe_vgg16_mp_v3_r2`) moved macro-F1 by +0.004 (D3.9). The same-seed repeats are now 0.000, +0.025, 0.000 and +0.004, all under 0.03. Seed and validation-sample noise are still unmeasured. Recorded by R2 (with Claude), 13/12. [Inferred: the two noise sources are standard practice, not on the slides.] Recorded by R2 (with Claude), 13/12.
+- **13/12, fourth repeat:** the VGG16 Flatten re-run (`3.2_fe_vgg16_mp_v3_r2`) moved macro-F1 by +0.004 (D3.9). The same-seed repeats are now 0.000, +0.025, 0.000 and +0.004, all under 0.03. Seed and validation-sample noise are still unmeasured. Recorded by R2 (with Claude), 13/12.
+- **13/12, bootstrap set up:** `notebooks/d3.13_bootstrap_val_r2.ipynb` measures the validation-sample noise. It trains nothing and does not touch the test set.
+  - *Method:* each saved candidate predicts val once (probabilities saved to `results/tables/<run>_val_probs.npy` on Drive). Then 2,000 bootstrap draws, **paired** across models.
+    - Resampled two ways: by photo, and **by photographer**. Val has 6,197 photographers, up to 38 photos each, and photos by the same person are not independent.
+    - Output: a 95% interval for each model's macro-F1, and for the differences the report claims (reference vs MobileNetV2, MobileNetV2 vs VGG16-GAP, GAP vs Flatten, reference vs L2, the Flatten repeat).
+    - A check: each model's recomputed macro-F1 must match `experiments.csv` within 0.002, or the wrong file was loaded.
+  - *Exploratory:* a probability-average ensemble of the reference CNN and MobileNetV2. Measured only; making it a candidate is a group decision, to take before the test (D3.13).
+  - *Excluded runs (D3.9):* `3.2_fe_mobilenetv2_mp_r2` (model file overwritten; v3 is the same run) and `3.2_fe_vgg16_mp_v2_r2` (resumed, not valid).
+  - *Reading rule, fixed before the run:* a gap is real if the 95% interval of the paired difference excludes 0. If the photographer intervals are clearly wider, report those. Seed noise is still not covered.
+  - *Assumptions [Inferred]:* the bootstrap is standard practice, not class material. The 2,000 draws and seed 42 are conventions.
+  - *Decided by:* R2, 13/12. [Inferred: the two noise sources are standard practice, not on the slides.] Recorded by R2 (with Claude), 13/12.
 
 ### D3.14 Resuming a run after a Colab disconnect (found on 07/12)
 - **What happened:** `3.2_fe_vgg16_r2` was resumed with `BackupAndRestore` at epoch 8. On Drive, the `.keras` file was created on 06/12 at 02:14 (first session) and the CSV log at 20:59 (second session). The log holds only epochs 8–19.
