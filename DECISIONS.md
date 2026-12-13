@@ -480,6 +480,20 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
   - *VGG16 re-run:* the VGG16 notebook re-runs the class-head run under a new name, `3.2_fe_vgg16_mp_v2_r2` (about 15 min on the T4), to put its outputs and curves back in the repo as evidence for D3.9 and defense questions 42 and 44. *Assumption:* it repeats 0.585 exactly, as the MobileNetV2 re-run did. If it does not, the difference is a fourth noise measurement (D3.13).
   - *Fine-tuning:* the VGG16 fine-tuning starting point does not change (`3.2_fe_vgg16_gap_mp_r2`, the best VGG16 feature extractor).
   - *Decided by:* R2, 13/12.
+- **13/12, VGG16 Flatten re-run v2: not valid, renamed v3.** `3.2_fe_vgg16_mp_v2_r2` is a resumed run, not a clean repeat.
+  - *What happened:* a first attempt started at 14:29 (log row "epoch 0", val accuracy 0.460) and stopped after 1–2 epochs. In a new session (VM from 14:41), the leftover guard in cell 9 failed as designed, but the training cell was run anyway. `BackupAndRestore` resumed at epoch 3.
+  - *Anomaly:* training accuracy fell from 0.634 (epoch 4) to 0.516 (epoch 5) within the same session, with no change in the learning rate. Not explained [not investigated].
+  - *Its numbers (not used):* val macro-F1 0.619, accuracy 0.656, top-5 0.913, sister share 33.6%, flower/leaf 0.724/0.538, restored epoch 6, stopped by EarlyStopping at epoch 16. Its validation loss swung between 1.59 and 1.88 while accuracy rose to 0.688. The minimum of `val_loss` on the Flatten head is unstable, so the restored epoch, and with it the macro-F1, depends on small changes in the trajectory [Inferred, from this run and the first one].
+  - *Records to ignore:* the `experiments.csv` row of 13/12 for `3.2_fe_vgg16_mp_v2_r2`, and its log, model and figures on Drive.
+  - *Fix:* the training cell (10) now repeats the leftover check, so it refuses to run alone. The notebook says: if cell 9 or 10 fails, stop.
+  - *Next:* re-run as `3.2_fe_vgg16_mp_v3_r2` in a fresh T4 runtime (about 15 min). The VGG16 Flatten result for the report stays the first run (0.585, 12/12 23:23) until v3 is in.
+  - *Recorded by:* R2 (with Claude), 13/12.
+- **13/12, VGG16 Flatten v3 result: clean, close but not identical.** `3.2_fe_vgg16_mp_v3_r2` ran from epoch 1 with no leftovers.
+  - *Numbers:* val macro-F1 0.5897 (first run 0.5853), accuracy 0.6252 (0.6199), top-5 0.9005 (0.8996), sister share 32.9% (33.4%), flower/leaf 0.693/0.505 (0.680/0.510). Restored epoch 4 and stop at 14 in both; best val accuracy 0.690 (0.687); 1.95 ms (2.04).
+  - *Not bit-identical, unlike MobileNetV2:* the logs differ from epoch 1 (val accuracy 0.4549 vs 0.4501), by about 0.01 per epoch. Possible causes: non-deterministic GPU sums in the large Dense layer (25,088 × 256), or a different VM type (the first run was on the free tier, v3 on Colab Pro) [Inferred, not tested].
+  - *What it confirms:* the Flatten diagnosis repeats: validation loss is lowest at epoch 4, accuracy rises to about 0.69 later, and selection by `val_loss` keeps epoch 4. The 3.2b reading rule still holds: the pooled head (0.625) beats this run by +0.035, still above 0.03.
+  - *Which number the report uses:* the first run (0.585) stays the result; v3 is cited as its repeat (not swapped in because it is better).
+  - *Source:* `notebooks/3.2_feature_extraction_vgg16_r2.ipynb`; `logs/3.2_fe_vgg16_mp_r2.csv`, `logs/3.2_fe_vgg16_mp_v3_r2.csv` and `experiments.csv` on Drive, read 13/12. *Recorded by:* R2 (with Claude), 13/12.
 
 ### D3.5 Class imbalance
 - **Decision:** no class weights or oversampling: the training set is already balanced by the 1,000-photo cap (885 to 1,000 per species, at most 1.13×). The imbalance that remains, in validation and test (111 to 766), is handled with macro-F1 (D1.4).
@@ -591,7 +605,8 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **13/12, where the 0.03 threshold comes from:** it rests on three same-seed repeats: 0.000 (`baseline_cnn`), +0.025 (`class_cnn`) and 0.000 (MobileNetV2, D3.9 v3). Only one of the three moved at all, so the evidence is thin. Two sources of noise are still unmeasured:
   - *Validation-sample noise* (which 7,243 photos happen to be in val). Measurable for free: a bootstrap of the val predictions of a saved model, run on CPU with no training. This is the priority.
   - *Training noise* (initial weights, data order, augmentation). It needs the same run with other seeds (for example 43 and 44). The cheapest is MobileNetV2 feature extraction (about 30 min per seed on the T4). Optional, if GPU time allows.
-  - Until one of them is measured, the report says the threshold rests on these three repeats only. [Inferred: the two noise sources are standard practice, not on the slides.] Recorded by R2 (with Claude), 13/12.
+  - Until one of them is measured, the report says the threshold rests on these three repeats only.
+- **13/12, fourth repeat:** the VGG16 Flatten re-run (`3.2_fe_vgg16_mp_v3_r2`) moved macro-F1 by +0.004 (D3.9). The same-seed repeats are now 0.000, +0.025, 0.000 and +0.004, all under 0.03. Seed and validation-sample noise are still unmeasured. Recorded by R2 (with Claude), 13/12. [Inferred: the two noise sources are standard practice, not on the slides.] Recorded by R2 (with Claude), 13/12.
 
 ### D3.14 Resuming a run after a Colab disconnect (found on 07/12)
 - **What happened:** `3.2_fe_vgg16_r2` was resumed with `BackupAndRestore` at epoch 8. On Drive, the `.keras` file was created on 06/12 at 02:14 (first session) and the CSV log at 20:59 (second session). The log holds only epochs 8–19.
