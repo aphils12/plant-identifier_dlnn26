@@ -288,6 +288,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **In the code:** `notebooks/3.1_own_model_r2.ipynb`, `notebooks/3.2_feature_extraction_r2.ipynb`.
 - **Decided by:** proposed in the roadmap; supported by R1's comment (30/11).
 - **Status:** open (roadmap vote).
+- **13/12: closed in the roadmap by R2** with the ★ (own model + transfer learning, compared; votes R1, R2). Already what the runs do (3.1, 3.2). Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D3.6 Reference from-scratch CNN and its resolution (on the roadmap for a vote)
 - **Context:** the pretrained models will run at 224 px (D2.4). The reference they must beat, `baseline_cnn`, was trained at 180 px. Comparing a 180 px scratch CNN with a 224 px VGG16 mixes two changes (model and resolution), which breaks the "one change at a time" rule; the report would not be able to say how much of the gain is transfer learning.
@@ -323,6 +324,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
   - **In the code:** `src/colab.py` (default); `setup(mixed_precision=True)`, `_mp` run names and `mixed_precision=True` in `log_experiment` in 3.1, 3.2 and 3.3; 3.5 candidate list; 3.6 candidate filter and `FINAL_RUN`. `training_template.ipynb` already used mixed precision (its other differences, Adam, 30 epochs and 224 px by default, are R4's to align).
   - **Decided by:** R2, 12/12, without waiting for the remaining votes (tight on time; the roadmap vote was 1–1). The 3.3 and 3.6 notebooks (R3) and 3.5 (R4) were edited by R2 for the same reason: tell R3 and R4.
   - **Status:** closed on 12/12 (mixed precision).
+- **13/12, hardware:** R2's free Colab GPU quota ran out, and R2 bought Colab Pro. **Every compared run stays on the T4**, even though Pro also offers faster GPUs (L4, A100): `infer_ms`, ms per step and training minutes are only comparable on the same GPU, and every phase 3 run so far was on a T4. Pro's High-RAM VM (about 50 GB) is fine: it changes memory, not the arithmetic [Inferred]. A Pro VM that is left connected spends compute units, so disconnect it after each run. Status unchanged (closed, mixed precision). Recorded by R2 (with Claude), 13/12.
 
 ### D3.8 Own model with regularization (task 3.1, R2)
 - **Proposal:** start from `baseline_cnn` (same architecture, augmentation, optimizer, callbacks, 180 px) and add **L2 weight regularization**, one value per run: 0.001 (the class value) and 0.0001; first, a `reference` run with no change, to check that the shared pipeline reproduces 0.662.
@@ -428,6 +430,32 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
     - **Still open, unchanged:** whether the Flatten head is the cause of VGG16's loss (needs the 3.2b run), D3.2 / D0.5, and selection by `val_loss` vs accuracy (D3.14 observation).
   - *Source:* notebook outputs (cells 7–15, 13/12 save); `logs/3.2_fe_mobilenetv2_mp_r2.csv`, `logs/3.2_fe_vgg16_r2.csv` (float32, 06/12, 0-based epochs) and `logs/3.1_own_cnn_reference_224_mp_r2.csv` on Drive, read 13/12.
   - *Recorded by:* Claude for R2, 13/12.
+- **13/12, 3.2b re-run on a fresh VM (Colab Pro, T4, High-RAM, started 11:46).** The kernel guard passed (`RUN_NAME` `3.2_fe_vgg16_gap_mp_r2`, 10,260 trainable weights) and the VM had 48 GB free before training (one kernel).
+  - *Partial, epoch 15 of 50:* val accuracy 0.629, val loss 1.370. Val loss has fallen almost every epoch (2.40 at epoch 1), and the learning rate was never cut (1e-4). About 45 s per epoch.
+  - *Train accuracy (0.47) is below val (0.63):* dropout 0.5 and augmentation are active only during training, and the train figures are running averages over each epoch [Inferred]. This is not a sign of a problem.
+  - *Risk:* if it is still improving at epoch 50, it stops at the epoch cap and not by EarlyStopping, so its score is a lower bound for this head. Say so in the conclusions if it happens.
+  - *Not a conclusion yet:* the reading rule is unchanged (final validation macro-F1 ≥ 0.615 means the Flatten head was the cause). The Flatten run reached val accuracy 0.620 at its restored epoch 4; the GAP run passed 0.62 at epoch 13, but the comparison is on macro-F1 at the restored epoch.
+  - *Recorded by:* R2 (with Claude), 13/12.
+- **13/12, 3.2b result (option (c) closed):** `3.2_fe_vgg16_gap_mp_r2` scored val macro-F1 **0.625** (accuracy 0.666, top-5 0.916, sister-species share 30.3%, flower/leaf 0.733/0.544, 1.59 ms, 14.7 M params / 10,260 trainable, restored epoch 43 of 50).
+  - *Reading rule:* +0.040 over VGG16 Flatten (0.585), above 0.615, so **the head was a main cause** under the shared protocol. Against MobileNetV2 (0.664) it is −0.039 and against the reference (0.666) −0.041, so with the same head **MobileNetV2 is the better base**.
+  - *Mechanism:* with the pooled head, validation loss and accuracy peak together (best loss at epoch 43, best accuracy 0.667 at epoch 38). With the Flatten head they diverged (loss at epoch 4, accuracy 0.687 later). *Limit:* the Flatten head's accuracy peak (0.687) is above the pooled head's (0.667). So the evidence is that the pooled head fits **selection by `val_loss`** better, not that it extracts more. The macro-F1 at the Flatten peak was never measured.
+  - *Epoch cap:* the run stopped at the 50-epoch cap, not by EarlyStopping. Validation loss was flat from epoch 38 (1.234–1.240), with 4 learning-rate cuts, so the cap cost little. The slow start (first-epoch training loss 7.30) fits large, unnormalized pooled VGG16 features [Inferred].
+  - *Resumed run:* the 00:12 first start left a `BackupAndRestore` backup after 2 epochs, and this session resumed from it at epoch 3. The log on Drive has that start's epoch-1 row and no epoch-2 row; `experiments.csv` says 49 epochs and 36.6 min, which covers only this session's 48 epochs. The settings were the same, so the result is valid as a resumed run (D3.14 caveat). The leftovers of the 00:12 start (CSV, partial `.keras`, backup folder) were not deleted before the re-run, which is why it resumed. Lesson: delete them before re-running under the same name.
+  - *Implications (for the group):*
+    - VGG16 fine-tuning (3.3) should start from this checkpoint (`FE_RUN = "3.2_fe_vgg16_gap_mp_r2"`), not from the Flatten run.
+    - D3.2 (VGG16 only) should be reviewed: with the same head, MobileNetV2 is better by 0.039, with 6× fewer weights.
+  - *Drive repair still pending:* the wrong `3.2_fe_mobilenetv2_mp_r2` row of 00:26 is still in `experiments.csv`, now above this run's row. The repair snippet must delete that row by its content, not as the last line.
+  - *Source:* `notebooks/3.2b_vgg16_gap_head_r2.ipynb` (cells 10–16); `logs/3.2_fe_vgg16_gap_mp_r2.csv` and `experiments.csv` on Drive, read 13/12.
+  - *Recorded by:* R2 (with Claude), 13/12.
+- **13/12, MobileNetV2 re-run instead of repairing Drive (supersedes the Drive-repair steps above):** the same configuration is trained again in its own notebook, `notebooks/3.2_feature_extraction_mobilenetv2_r2.ipynb`, under a **new name**, `3.2_fe_mobilenetv2_mp_v2_r2`.
+  - *Why:* the manual repair (restoring Drive file versions, cutting the log and `experiments.csv` by hand) is error-prone, and the files may not be editable. A re-run costs about 30 min of T4 time (the first run took 30.4 min).
+  - *Bonus:* same seed and settings, so the gap between the two runs measures run-to-run GPU noise, the assumption behind the 0.03 threshold (D3.13).
+  - *Old files:* `3.2_fe_mobilenetv2_mp_r2` files on Drive are no longer used. They are not deleted, but they are wrong: the model, the log (50 rows) and the figures come from the continuation of 13/12 00:17–00:26. The `experiments.csv` row of 13/12 00:00 is the valid first run (0.664), and its notebook outputs are in `3.2_feature_extraction_r2.ipynb` (commit `1107e4b`). The 00:26 row under the same name is the wrong continuation: ignore it.
+  - *Which run counts:* MobileNetV2 fine-tuning (3.3) starts from `3.2_fe_mobilenetv2_mp_v2_r2`. Its numbers become the MobileNetV2 feature-extraction figures for the report, and the 00:00 run is shown as the repeat. R3 sets `FE_RUN = "3.2_fe_mobilenetv2_mp_v2_r2"` by hand, because the default f-string in `3.3_fine_tuning_r3.ipynb` points to the old file.
+  - *One model per notebook (from 13/12):* each run has its own notebook, so its outputs stay in the repo as evidence. A notebook with a section per model was rejected: one kernel would hold two models, which is how the 13/12 incident happened.
+  - *New guard:* the notebook refuses to train if a backup, log or model with its run name already exists on Drive (the cause of the 3.2b resume).
+  - *Assumption:* the re-run lands within about 0.03 of 0.664. If it does not, the noise is larger than D3.13 assumes, and every comparison under 0.03 needs a second look.
+  - *Decided by:* R2, 13/12.
 
 ### D3.5 Class imbalance
 - **Decision:** no class weights or oversampling: the training set is already balanced by the 1,000-photo cap (885 to 1,000 per species, at most 1.13×). The imbalance that remains, in validation and test (111 to 766), is handled with macro-F1 (D1.4).
@@ -448,6 +476,7 @@ Phase 3 compares models, so it needs one comparison protocol (D3.7) and one refe
 - **Status:** open.
 - **07/12 addendum:** VGG16 ran (D3.9, 07/12 result: macro-F1 0.636). MobileNetV2 has not run. New proposal D0.5 (stay inside class material): **VGG16 only, drop MobileNetV2**; the trade-off is shown by own CNN vs VGG16. To vote in the next meeting.
 - **13/12 addendum:** MobileNetV2 ran on 12/12 (D3.9, 13/12 result): macro-F1 **0.664**, a tie with the reference (0.666), leaves 0.604 vs 0.559, 25.6 k trainable weights. VGG16 (mixed precision, 12/12): 0.585. This is new evidence against D0.5's proposal to drop MobileNetV2; the vote is still open. Options listed under D3.9 (13/12).
+- **13/12: closed in the roadmap by R2** with **R2's vote: VGG16 only** (votes split: R1 VGG16 + MobileNetV2, R2 VGG16; no ★). Why: the user (R2) asked to close every decision with the ★ or, where there is none, with R2's own vote, keeping it reversible. **Caveat:** R2's vote dates from 12/12, before the MobileNetV2 result (13/12: 0.664, a tie with the reference; VGG16 0.585, D3.9). The MobileNetV2 run stays recorded as evidence; whether the report shows it follows this decision and D0.5 (still open). The 3.2b run (VGG16 + pooled head) still serves the VGG16 choice: it tells whether a different head fixes VGG16. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### Phase 3 gaps found on 06/12 (proposals below, for a vote in the roadmap)
 
@@ -475,11 +504,13 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Decided by:** proposed in the roadmap; scope proposed 06/12 (R? with Claude).
 - **Status:** open (roadmap vote).
 - **07/12 proposal (for the meeting):** **no tuning runs** (task 3.4 closes without a notebook). Tuning the 3.2 learning rate has little value now that frozen VGG16 is below the reference; the rates stay justified by the class and the runs (1e-4 class, 1e-3 own CNN, 1e-5 fine-tuning). Fallback: 2 learning rates on the 3.3 fine-tuning only if its curves show a clear learning-rate problem (flat curves = too low; validation worse from the first epochs = too high). This also answers why there is no `3.4` notebook. Status: open.
+- **13/12: closed in the roadmap by R2** with the ★ (manual, guided, few logged runs; votes R1, R2). **Scope assumed:** the 07/12 proposal above (no separate tuning runs; at most 2 learning rates on the 3.3 fine-tuning if its curves show a learning-rate problem), because GPU time is the bottleneck five days before delivery [Inferred: the votes do not say which scope]. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D3.4 How the modelling work is split (recorded from the roadmap)
 - **Proposal (roadmap ★):** each member trains one variant. Current split: 3.1 and 3.2 R2, 3.3 R3, 3.4 R3, 3.5 R4, 3.6 R3. R1 and R5 have no phase 3 run. Suggestion: R1 runs the D3.6 reference at 224 px or one D3.3 value; R5 runs 3.5 with R4. Individual grades depend on visible contributions (Syllabus, "Assessment").
 - **Alternative:** two members model, three evaluate and write (fewer duplicated runs, less visible contributions).
 - **Status:** open (roadmap vote).
+- **13/12: closed in the roadmap by R2** with the ★ (each member trains one variant; votes R1, R2). R1 and R5 still have no phase 3 run: the open suggestions are the ablation runs `depth5` / `px180` (D3.15) and 3.5 with R4. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D3.10 Fine-tuning settings (task 3.3, R3) (proposal, 06/12)
 - **Proposal:** start from the best 3.2 checkpoint (`models/3.2_fe_<base>_r2.keras`). Unfreeze only the **top block** of the base (VGG16: `block5_conv1` to the end, the last 3 convolutions, ~7.1 M weights; MobileNetV2: `block_16_expand` to the end). Keep BatchNorm frozen and in inference mode. Recompile with **RMSprop 1e-5** (1/10 of the 3.2 rate). Everything else as in 3.2: 224 px, light augmentation, `make_callbacks` defaults, ≤50 epochs, float32.
@@ -489,6 +520,16 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Source:** CNN sl. 110–113; D3.9.
 - **In the code:** `src/models.py` (`FINE_TUNE_FROM`, `find_base`, `prepare_fine_tuning`); `notebooks/3.3_fine_tuning_r3.ipynb` (R3's notebook, prepared for R3; R3 may change it).
 - **Status:** open (roadmap vote). Closes with the 3.3 result.
+- **13/12: closed in the roadmap by R2** with the ★ (top block only, RMSprop 1e-5, from the best 3.2 model; votes R1, R2). Unblocks 3.3 (R3). With D3.2 closed on VGG16, 3.3 starts from `3.2_fe_vgg16_mp_r2` as the notebook already says, unless the 3.2b result changes the starting checkpoint (a group decision). Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
+- **13/12, who runs it:** R3 runs both bases in R3's own notebook (`3.3_fine_tuning_r3.ipynb`, `BASE = "mobilenetv2"`, then `"vgg16"`); there is no separate R2 fine-tuning notebook.
+  - *Rejected:* a "3.3b" R2 notebook. It would duplicate code and split task 3.3 between two people, and "b" marks an ablation, which this is not.
+  - *R2's part:* to read the fine-tuning results and decide what to change next in the modelling.
+  - *Prerequisites given to R3:*
+    - the Drive repair first, because the "before" figure must give macro-F1 0.664 for MobileNetV2;
+    - `FE_RUN = "3.2_fe_vgg16_gap_mp_r2"` if 3.2b passes 0.615;
+    - T4 only, one kernel per runtime.
+  - *Fallback:* if R3 cannot run it before delivery, R2 runs a copy named `3.3_fine_tuning_r2.ipynb` (repo convention `<task>_<role>`), and that change of owner is recorded in D3.4.
+  - Decided by R2, 13/12; to confirm with R3.
 
 ### D3.11 Final evaluation protocol: the test set, once (tasks 3.6 and 4.7, R3) (proposal, 06/12)
 - **Proposal:** one function, `final_test_evaluation`, is the only code that reads the test set. It evaluates the chosen model on **all 7,250 test photos** and on the **6,484 photos from new photographers** (authors with no train photo of the same species). It writes the metrics (macro-F1, accuracy, top-5, sister-species error share, per species, per organ, confusion matrix) to `results/tables/TEST_<run>*` on Drive. It also writes a marker file and **refuses a second run** for the same model.
@@ -498,6 +539,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Source:** D1.5 "Evaluation"; "Data leakage"; MLF sl. 7.
 - **In the code:** `src/data.py` (`seen_photographer`); `src/evaluate.py` (`final_test_evaluation`); `notebooks/3.6_final_evaluation_r3.ipynb`. Tested on 06/12 with a fake model, no TensorFlow: the files, the subset sizes and the organ counts (4,643 flower and 2,350 leaf) are correct, and the second run is refused.
 - **Status:** open (roadmap vote).
+- **13/12: closed in the roadmap by R2** with the ★ (one guarded function: full test + new photographers, refuses a second run; votes R1, R2). Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D3.12 Efficiency measures (task 3.5, R4) (proposal, 06/12)
 - **Proposal:** for every candidate model, in **one notebook, one session, one machine**: parameters (total / trainable), `.keras` file size (MB), **latency with batch 1** (median of 50 passes, ms), and throughput with batch 32 (ms per image). The results are joined with the validation metrics in `results/tables/3.5_efficiency.csv`.
@@ -507,6 +549,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Source:** assignment ("Evaluation measure(s)", "Approach"); roadmap task 3.5; A3.
 - **In the code:** `src/evaluate.py` (`file_size_mb`, `latency_ms`); `notebooks/3.5_efficiency_r4.ipynb`.
 - **Status:** open (roadmap vote).
+- **13/12: closed in the roadmap by R2** with the ★ (one notebook and machine: parameters, file size, batch-1 latency, batch-32 throughput; votes R1, R2). The 13/12 finding that `infer_ms` swings 27% on the same model (D3.9) supports it: repeat each latency measurement several times. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D3.13 How the final model is chosen when scores are close (task 3.6) (proposal, 06/12)
 - **Proposal:** choose by **validation macro-F1** (D1.4). If the best models are within **0.03** of each other, choose the **cheaper** one (lower batch-1 latency, then smaller file, from D3.12). The group writes its choice in the roadmap before the 3.6 notebook runs.
@@ -516,6 +559,7 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Source:** D1.4; D3.8; MLF sl. 5–6 (overfitting the validation set by repeated choices).
 - **In the code:** `notebooks/3.6_final_evaluation_r3.ipynb` (step 1 cells).
 - **Status:** open (roadmap vote).
+- **13/12: closed in the roadmap by R2** with the ★ (best validation macro-F1; within 0.03, the cheaper model by latency, then file size; votes R1, R2). Fixed before 3.3 runs, as the rule requires. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D3.14 Resuming a run after a Colab disconnect (found on 07/12)
 - **What happened:** `3.2_fe_vgg16_r2` was resumed with `BackupAndRestore` at epoch 8. On Drive, the `.keras` file was created on 06/12 at 02:14 (first session) and the CSV log at 20:59 (second session). The log holds only epochs 8–19.
@@ -634,6 +678,7 @@ Requested by the group on 07/12 ("review every text, cross-check with the guidel
 
 
 ## Phase 5 · Report and submission
+- **13/12: closed in the roadmap by R2** with the ★ (`src/gradcam.py`, the class method adapted to the nested base; votes R1, and R2 on 13/12). Still to check on a trained model, on **validation** images only, before the report uses it. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
 
 ### D5.3 Report language
 - **Decision:** English.
@@ -718,6 +763,8 @@ Everything the report needs, in one place. The report has 5 pages (Arial 11), an
 D3.1, D3.2, D3.6, D3.7 (roadmap votes); D3.8, D3.9 (close with the runs); D5.4. All phase 3 results are pending.
 - **06/12:** also open: D3.3, D3.4, D3.10, D3.11, D3.12, D3.13 and D4.3 (proposals, roadmap votes). Phase 3 results so far: only the 3.1 `reference` run (D3.8).
 - **07/12:** phase 3 results so far: 3.1 `reference` (0.662, D3.8) and 3.2 VGG16 (0.636, D3.9, with the D3.14 caveats). Also open: D3.14.
+- **13/12, review "as the teacher" (R2's request; proposals only, nothing decided):** (1) model selection uses `val_loss` while the primary metric is macro-F1 (D1.4 vs `make_callbacks`); (2) fine-tuning (3.3), the main lever on accuracy, has not run; (3) D3.2 was closed on VGG16 although MobileNetV2 ties the reference and VGG16 loses; ResNet, which the class calls the default (CNN sl. 80), was never tried; (4) "tie" and "better" rest on one seed and a 0.03 threshold from two repeat pairs: a bootstrap over validation images would give an interval at no GPU cost; (5) images are squashed from 3:4 to square (`make_datasets`, aspect ratio not kept); (6) the report has only the task definition, five days before delivery; (7) the repository names the AI assistant in DECISIONS.md and links to claude.ai pages in README.md: the group should check the course's AI policy and disclose its use openly in the report rather than leave it implicit. Cheap experiments that need no new training: average the reference's and MobileNetV2's validation probabilities (the reference is better on flowers, MobileNetV2 on leaves; beyond class material) and the bootstrap in (4).
+- **13/12:** closed (reversible, in the roadmap and here): D3.6, D3.7 (12/12–13/12), D3.1, D3.2 (VGG16 only, R2's vote), D3.3, D3.4, D3.10–D3.13, D4.3. Still open: D0.5, D3.8, D3.9 (the 3.2b run), D3.14 (selection by `val_loss`), D3.15, D4.1, D4.2 (take-away, after the results), D5.1, D5.2, D5.4, D5.5 (phase 4–5 decisions are their owners'). Phase 3 results so far (224 px, mixed precision): reference 0.666, VGG16 0.585, MobileNetV2 0.664 (D3.9).
 
 ---
 
@@ -770,3 +817,4 @@ Preparation for the oral defense: each likely question and where its answer is j
 | 41 | The class recommends L2 = 0.001. Why did it make your CNN worse? | It removed the train-validation gap by pulling both down: train 0.64 and val 0.67 accuracy, against 0.72 val without L2, so it underfits (MLF sl. 21, 24). Macro-F1 fell by 0.058, twice our noise threshold. The value is a starting point, not a rule: our network already has dropout 0.5 and augmentation, so the extra penalty was too much. | D3.8 (12/12) |
 | 42 | Your frozen VGG16 kept epoch 4, but epoch 14 had higher accuracy. Why not keep the better one? | Every model is selected by the same rule, lowest validation loss. We checked what it costs: 0.007 accuracy for the reference, 0.067 for VGG16, whose loss rose while its accuracy kept rising (confident mistakes). So we report both: the selected model's score and the best-epoch accuracy (0.687 vs the reference's 0.728). Frozen VGG16 loses either way; only the size of the gap depends on the rule. | D3.9 (12/12, 13/12 review), D3.14 |
 | 43 | Why did a frozen MobileNetV2 match your CNN while the much bigger VGG16 lost? | Size is not what matters: MobileNetV2 trains 25.6 k weights on top of pooled features, VGG16 trains 6.4 M in a Flatten head, which became overconfident (its validation loss rose while accuracy rose). The two also differ in the base, so we can only say the head is a likely cause; a VGG16 run with the same pooled head would separate them. | D3.9 (13/12) |
+| 44 | Your pooled VGG16 beat the Flatten one. Is the pooled head simply better? | Not exactly. Under our selection rule (lowest validation loss) it scored 0.625 vs 0.585 macro-F1, because its loss and accuracy peak together, while the Flatten head became overconfident and was stopped at epoch 4. But the Flatten run's accuracy peak (0.687) was above the pooled one's (0.667). So the pooled head works better **with our selection rule**; we did not show that it extracts more. With the same head, MobileNetV2 still beat VGG16 by 0.039. | D3.9 (13/12, 3.2b) |
