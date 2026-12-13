@@ -243,8 +243,14 @@ FINE_TUNE_FROM = {
 
 
 def find_base(model):
-    """The pretrained base nested inside a feature-extraction model (a keras.Model layer)."""
-    bases = [layer for layer in model.layers if isinstance(layer, keras.Model)]
+    """The pretrained base nested inside a feature-extraction model (a keras.Model layer).
+
+    The augmentation block is also a nested keras.Sequential (a keras.Model), named
+    'light_augmentation' or 'class_augmentation', so it is skipped (bug found 13/12 on the
+    first 3.3 run: 'expected one nested base model, found [light_augmentation, vgg16]').
+    """
+    bases = [layer for layer in model.layers if isinstance(layer, keras.Model)
+             and not layer.name.endswith('_augmentation')]
     if len(bases) != 1:
         raise ValueError(f'expected one nested base model, found {[b.name for b in bases]}')
     return bases[0]

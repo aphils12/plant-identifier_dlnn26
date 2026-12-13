@@ -572,6 +572,13 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
     - T4 only, one kernel per runtime.
   - *Fallback:* if R3 cannot run it before delivery, R2 runs a copy named `3.3_fine_tuning_r2.ipynb` (repo convention `<task>_<role>`), and that change of owner is recorded in D3.4.
   - Decided by R2, 13/12; to confirm with R3.
+- **13/12, bug fix in `src/models.py` (`find_base`), found on the first 3.3 run:**
+  - *The error:* `prepare_fine_tuning` stopped with "expected one nested base model, found ['light_augmentation', 'vgg16']". The augmentation block is a nested `keras.Sequential`, which is also a `keras.Model`, so `find_base` saw two bases.
+  - *Fix:* `find_base` skips nested models whose name ends in `_augmentation`.
+  - *What it changes:* no result changes (nothing had been fine-tuned yet). `src/gradcam.py` uses the same function, so the fix also unblocks Grad-CAM (D4.3).
+  - *Why it was missed:* `prepare_fine_tuning` had never run on a trained model before 13/12.
+  - *Merge:* the fix reaches Colab only after it is merged into `main` (branch and PR, D0.1).
+  - Recorded by R2 (with Claude), 13/12.
 
 ### D3.11 Final evaluation protocol: the test set, once (tasks 3.6 and 4.7, R3) (proposal, 06/12)
 - **Proposal:** one function, `final_test_evaluation`, is the only code that reads the test set. It evaluates the chosen model on **all 7,250 test photos** and on the **6,484 photos from new photographers** (authors with no train photo of the same species). It writes the metrics (macro-F1, accuracy, top-5, sister-species error share, per species, per organ, confusion matrix) to `results/tables/TEST_<run>*` on Drive. It also writes a marker file and **refuses a second run** for the same model.
