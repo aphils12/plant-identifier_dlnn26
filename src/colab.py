@@ -1,10 +1,4 @@
-"""Prepares a Google Colab session for training.
-
-Usage, right after the cell that mounts Drive and clones the repository:
-
-    from src.colab import setup
-    setup()
-"""
+"""Prepare a Colab session after mounting Google Drive."""
 import shutil
 import subprocess
 import sys
@@ -15,7 +9,7 @@ from src import config
 
 
 def check_gpu():
-    """Shows the GPU and the versions. Warns if the session has no GPU."""
+    """Print the software versions and return whether a GPU is available."""
     import tensorflow as tf
     import keras
 
@@ -34,11 +28,8 @@ def check_gpu():
 
 
 def copy_data(force=False):
-    """Copies plantnet20_v1.zip (4.7 GB) from Drive to the local disk and unzips it.
-
-    Reading thousands of loose images from Drive is very slow; from the session's
-    local disk it is fast. Copies only once per session (marked with a .complete file).
-    """
+    """Extract the archive locally to avoid reading each image from Drive.
+    The .complete file lets later calls reuse the extracted images."""
     done = config.DATA_ROOT / ".complete"
     if done.exists() and not force:
         print(f"Data already in {config.IMAGES_DIR}")
@@ -64,18 +55,16 @@ def copy_data(force=False):
 
 def set_seeds(seed=None):
     import keras
+    # Use the same starting seed across experiments to reduce variation.
     keras.utils.set_random_seed(config.SEED if seed is None else seed)
 
 
 def setup(data=True, mixed_precision=True, seed=None):
-    """GPU, seeds, Drive folders, data on the local disk and (optionally) mixed precision.
+    """Prepare the output folders, random seed and optional local image copy.
+    With a GPU, mixed_precision enables float16 calculations. Use the same
+    precision setting when comparing training times.
 
-    Default mixed precision (mixed_float16), the phase 3 protocol from 12/12 (D3.7): faster
-    GPU arithmetic on the T4 (by how much is measured on the first runs), accuracy about the
-    same. Its results are not comparable with float32 runs, so every model the report
-    compares is (re)trained this way; the 3.1b ablation passes mixed_precision=False to stay
-    comparable with its own float32 runs. The model's last layer must have dtype="float32",
-    and Keras wraps the optimizer in a LossScaleOptimizer automatically at compile.
+    Source: D3.7 (mixed precision for every compared model, from 12/12).
     """
     if config.IN_COLAB and not config.DRIVE_DIR.exists():
         raise FileNotFoundError(

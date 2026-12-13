@@ -1,8 +1,6 @@
-"""Training loop: shared callbacks, with everything saved to Drive when running on Colab.
+"""Callbacks for saving, resuming and monitoring training.
 
-`make_callbacks` is the one callback helper for every new run (D2.6). The older
-`src.callbacks.get_callbacks` is kept only so the phase 2 runs in 02_baseline_cnn.ipynb
-stay reproducible.
+Source: D2.6 (make_callbacks is the one callback helper).
 """
 import keras
 
@@ -11,17 +9,12 @@ from src import config
 
 def make_callbacks(run_name, monitor="val_loss", mode="min", patience=10, reduce_lr=True,
                    lr_patience=3, lr_factor=0.5):
-    """Callbacks shared by all experiments.
+    """Use a distinct run_name for each experiment. Reuse it to resume a backup.
+    By default, the model with the lowest validation loss is saved. Its epoch
+    may differ from the one with the highest validation accuracy.
+    The CSV log keeps one row per epoch, including earlier training sessions.
 
-    - BackupAndRestore: if the Colab session drops, running the same
-      `model.fit` again with the same `run_name` resumes from the last complete epoch.
-    - ModelCheckpoint: saves the best model (by validation) to models/<run>.keras.
-    - CSVLogger: per-epoch metrics in logs/<run>.csv (append, so it survives resumes).
-    - EarlyStopping (restore_best_weights) and, if reduce_lr, ReduceLROnPlateau.
-
-    The defaults (patience 10, ReduceLROnPlateau factor 0.5 with patience 3) are the ones
-    `baseline_cnn` was trained with, so a run that changes one thing compares cleanly with
-    it. The class CNN runs used patience=15 and reduce_lr=False (DECISIONS, phase 2).
+    Source: DECISIONS, phase 2 (the class CNN runs used patience=15 and reduce_lr=False).
     """
     for d in (config.CHECKPOINTS_DIR, config.MODELS_DIR, config.LOGS_DIR):
         d.mkdir(parents=True, exist_ok=True)
@@ -30,12 +23,11 @@ def make_callbacks(run_name, monitor="val_loss", mode="min", patience=10, reduce
         keras.callbacks.ModelCheckpoint(str(config.MODELS_DIR / f"{run_name}.keras"),
                                         monitor=monitor, mode=mode, save_best_only=True),
     ]
-    # ReduceLROnPlateau writes the current rate into the epoch's logs, so it must come
-    # before CSVLogger for the log to get a learning_rate column. It changes no result:
-    # callbacks run in list order and none of the others reads the rate.
+    # Put the learning rate in the epoch log before CSVLogger writes it.
     if reduce_lr:
         cbs.append(keras.callbacks.ReduceLROnPlateau(monitor=monitor, mode=mode,
                                                      factor=lr_factor, patience=lr_patience))
+    # By default, ten epochs without improvement trigger early stopping.
     cbs += [
         keras.callbacks.CSVLogger(str(config.LOGS_DIR / f"{run_name}.csv"), append=True),
         keras.callbacks.EarlyStopping(monitor=monitor, mode=mode, patience=patience,

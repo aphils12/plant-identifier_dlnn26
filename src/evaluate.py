@@ -1,14 +1,6 @@
-"""Metrics (top-1/top-5 accuracy, macro F1, confusion matrix) and efficiency measures.
+"""Compare models on validation data and evaluate the selected model on the test set.
 
-Same computations as 02_baseline_cnn.ipynb (phase 2), moved here in the R1 review
-(02/12/2026) so every phase 3 run is measured the same way (D1.4):
-- accuracy, macro-F1 (primary), top-5 accuracy
-- share of errors made with the sister species (pair of label i is i ^ 1, D1.5)
-- F1 per species and accuracy per organ (flower vs leaf, D1.5)
-- inference time per image: one model.predict over the split, batch 32, divided by the
-  number of images (includes the first-batch warm-up, as in phase 2), and parameter count
-
-Use it on validation while developing. The test set is evaluated once, at the end (3.6).
+Sources: D1.4 (the metrics); D1.5 (sister species = label i ^ 1; flower vs leaf).
 """
 import time
 
@@ -18,7 +10,8 @@ from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, f1_score
 
 
 def predict(model, ds):
-    """Class probabilities for a dataset, and the inference time in ms per image."""
+    """Return class probabilities and average milliseconds per image across the split.
+    This timing includes the first batch and depends on the batch size."""
     start = time.time()
     probs = model.predict(ds, verbose=0)
     infer_ms = (time.time() - start) / len(probs) * 1000
@@ -26,12 +19,15 @@ def predict(model, ds):
 
 
 def metrics(y_true, probs, num_classes=None):
-    """Accuracy, macro-F1, top-5 and the sister-species error share."""
+    """Accuracy gives each image equal weight. Macro-F1 averages F1 across species.
+    Top-five accuracy counts a match anywhere in the five highest scores.
+    sister_error_share is the fraction of mistakes involving the other species in the same genus."""
     y_true = np.asarray(y_true)
     num_classes = num_classes or probs.shape[1]
     y_pred = probs.argmax(axis=1)
     top5 = np.argsort(-probs, axis=1)[:, :5]
     wrong = y_pred != y_true
+    # Flipping the last bit swaps the labels in each pair (0 and 1, 2 and 3, etc.).
     sister = wrong & (y_pred == (y_true ^ 1))
     return {
         'accuracy': float((y_pred == y_true).mean()),
@@ -43,10 +39,11 @@ def metrics(y_true, probs, num_classes=None):
 
 
 def evaluate(model, ds, frame, class_names, split='val'):
-    """Everything D1.4 asks for, on one split. `frame` is make_datasets(...).frames[split].
+    """Match predictions to the rows in frame, in the same order.
+    Species are listed from lowest to highest F1. For each plant organ, mean
+    is the accuracy and count is the number of photographs behind it.
 
-    Returns a dict with the scalar metrics, plus 'per_species_f1' (Series), 'per_organ'
-    (DataFrame) and 'confusion' (array) for the error analysis.
+    Source: D1.4.
     """
     probs, infer_ms = predict(model, ds)
     y_true = frame['label'].values
@@ -72,22 +69,20 @@ def summary(res, digits=3):
                       for k in keys)
 
 
-# --- 3.5 Efficiency (R4) -----------------------------------------------------------------
-# Proposal D3.12 (open). infer_ms above is throughput (batch 32, one T4), comparable across
-# runs but not a phone latency (assumption A3). These two add what the roadmap asks for 3.5.
+# Model size and prediction time
 
 
 def file_size_mb(path):
-    """Size of a saved model file (.keras), in MB: the "would it fit in an app?" number."""
+    """Size of the saved Keras model in MB."""
     import os
     return round(os.path.getsize(path) / 1e6, 2)
 
 
 def latency_ms(model, img_size, batch_size=1, repeats=50, warmup=5):
-    """Median time of one forward pass on a batch of `batch_size` random images, in ms.
+    """Measure median prediction time in milliseconds for one batch after warm-up.
+    Use batch_size=1 for single images and the same hardware for all models.
 
-    batch_size=1 is closest to one photo in an app. Run every model on the same machine
-    (one change at a time): numbers from different GPUs or a CPU are not comparable.
+    Source: D3.12 (latency of every candidate measured in one session, task 3.5).
     """
     x = np.random.randint(0, 256, (batch_size, img_size, img_size, 3)).astype('uint8')
     for _ in range(warmup):
@@ -100,21 +95,16 @@ def latency_ms(model, img_size, batch_size=1, repeats=50, warmup=5):
     return round(float(np.median(times)), 2)
 
 
-# --- 3.6 / 4.7 Final evaluation on the test set, once (R3) -----------------------------
-# Proposal D3.11 (open). The test set is read only here. A marker file on Drive records the
-# run, so a second call fails instead of silently giving a second look at the test set.
+# Final test evaluation
 
 
 def final_test_evaluation(model, run_name, img_size, out_dir=None, force=False):
-    """Test metrics for the chosen model: all photos, and new photographers only (task 4.7).
+    """Score the full test set and a subset using the same predictions.
+    The JSON file records both scores and blocks another run under the same name.
+    The CSV files contain species F1, accuracy by organ and the full confusion matrix.
+    Reserve force=True for recovery after a crash before inspecting the results.
 
-    Writes to out_dir (default config.TABLES_DIR):
-      TEST_<run>.json            scalar metrics for both subsets (and the marker)
-      TEST_<run>_species.csv     F1 per species, both subsets
-      TEST_<run>_organ.csv       accuracy per organ, both subsets
-      TEST_<run>_confusion.csv   confusion matrix, all photos
-    force=True is only for re-running after a crash *before* anyone looked at the numbers;
-    write in DECISIONS.md why it was used.
+    Source: D3.11. If force=True is ever used, write in DECISIONS.md why it was used.
     """
     import json
     from pathlib import Path
@@ -135,6 +125,7 @@ def final_test_evaluation(model, run_name, img_size, out_dir=None, force=False):
     names = class_names(sel)
     res = evaluate(model, ds['test'], frame, names, split='test')
     probs, y = res['probs'], frame['label'].values
+    # An author may still appear in training for a different species.
     new = ~seen_photographer(sel, frame).values
     res_new = metrics(y[new], probs[new], num_classes=len(names))
     y_pred = probs.argmax(axis=1)
@@ -160,12 +151,9 @@ def final_test_evaluation(model, run_name, img_size, out_dir=None, force=False):
 
 
 def plot_history(log, title='', path=None):
-    """Loss, accuracy and top-5 curves from the CSVLogger file (or a History.history dict).
-
-    Style (src/plots.py, IBCS): validation dark (the series that matters), train light grey
-    (the reference), direct labels instead of a legend, and the best validation epoch
-    highlighted in NOVA blue.
-    """
+    """Plot training and validation scores by epoch. Each marker shows the lowest
+    validation loss or highest validation score for that panel. A rising validation
+    loss alongside a falling training loss can indicate overfitting."""
     import matplotlib.pyplot as plt
     from src import plots
 
@@ -197,8 +185,12 @@ def plot_history(log, title='', path=None):
 
 
 def plot_confusion(cm, class_names, title='Confusion matrix (validation)', path=None):
-    """Counts in greys (IBCS: no rainbow scale); the sister-species cells (label i vs i ^ 1,
-    D1.5) are outlined in NOVA blue, because sister errors are the project's key error type."""
+    """Read each row as the true species and each column as the prediction.
+    Diagonal counts are correct. Blue outlines mark confusion within a genus.
+    Compare counts with the row total when species have different sample sizes.
+
+    Source: D1.5 (sister-species cells, the key error type).
+    """
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
     from src import plots

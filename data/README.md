@@ -1,19 +1,12 @@
-# Data
+# Image data
 
-The images are not in the repository. They are in the shared Google Drive folder `plantnet_dlnn26`.
+We use [Pl@ntNet-300K, version 2](https://zenodo.org/records/10419064). The dataset licence is CC BY 4.0. The metadata also lists the author and licence for each photograph.
 
-## Pl@ntNet-300K
+## Selecting the photographs
 
-- Download (v2): <https://zenodo.org/records/10419064>
-- License: CC BY 4.0 (each image also has its own author and license in the metadata)
+On 23 November 2026 we used [the download notebook](../notebooks/00_download_data.ipynb) to retrieve the folders for our 20 species from the 41.8 GB archive. The group keeps the resulting archive in the shared Google Drive folder `plantnet_dlnn26`.
 
-## Our subset
-
-Downloaded on 23/11/2026 with `notebooks/00_download_data.ipynb`. It only downloads the folders of our 20 species from the Zenodo zip (41.8 GB in total), and keeps:
-
-- organs: flower, leaf, fruit, habit, bark
-- train: max 1000 images per species (seed 42)
-- val and test: all images of these species and organs (official split)
+We kept photographs of flowers, leaves, fruit, whole plants (`habit`) and bark. We sampled up to 1,000 training photographs per species using seed 42. We kept all eligible photographs in the original validation and test sets.
 
 | split | images |
 |---|---|
@@ -60,10 +53,10 @@ plantnet_dlnn26/
 └── 00_download_data.ipynb
 ```
 
-## How to use it
+## Loading the images in Colab
 
 1. Add a shortcut to the shared folder in your Drive (right click > Organise > Add shortcut > My Drive).
-2. Start from `notebooks/training_template.ipynb`. Its first two cells mount Drive, clone the repo and call `src.colab.setup()`, which finds the group folder (also through a shortcut, by its ID), copies the zip to the Colab disk and unzips it. Then:
+2. Run the first two cells of [the training template](../notebooks/training_template.ipynb). They mount Drive, clone the repository and call `src.colab.setup()` to extract the archive to the Colab session.
 
 ```python
 from src.data import make_datasets
@@ -72,12 +65,12 @@ train_ds, val_ds = ds["train"], ds["val"]
 val_frame = ds.frames["val"]   # one row per validation image, same order as predict()
 ```
 
-The images are read from `/content/plantnet20` (Colab disk), not directly from Drive, because Drive is very slow with many small files. `make_datasets` refuses the test split unless `allow_test=True`: the test set is used once, for the final model.
+Colab reads the images from `/content/plantnet20` because opening thousands of small files directly from Drive is slow. If you have the shared archive, you can skip the download notebook. We reserve the test set for the final model. Loading it requires `allow_test=True`.
 
-There is no need to run `00_download_data.ipynb` again.
+## Checking the split
 
-## Split
+[selection.csv](selection.csv) lists every photograph and its split. All models use this list. To reproduce it, place `plantnet300K_metadata.csv` and `species_metadata.csv` in `data/raw/` and run `python -m src.data` from the repository root. The expected output includes `same as data/selection.csv: True`.
 
-`data/selection.csv` (in the repo) is a copy of the list in Drive: one row per image with its split. All models use this same split.
+A photographer can contribute to several splits. For the additional test analysis, we exclude the 766 test photographs for which the same photographer contributed a training photograph of the same species. The remaining 6,484 photographs may include contributors who photographed other species in the training set.
 
-`src/data.py` rebuilds it from the original metadata: it chooses the 20 species, builds the list and checks that no observation is in two splits. To check it, put `plantnet300K_metadata.csv` and `species_metadata.csv` in `data/raw/` and run `python -m src.data` from the repo root. It prints `same as data/selection.csv: True`. Experiment results go to `experiments.csv` in the Drive folder (see `src/experiments.py`).
+The [experiment log](../src/experiments.py) records results in `experiments.csv` on Drive.

@@ -1,19 +1,25 @@
-# Plant species identification from photographs
+# Identifying plant species from photographs
 
-Second-epoch project for **Deep Learning Neural Networks** (EDSA 2026/27, NOVA IMS), **Group 4**.
+Deep Learning Neural Networks, NOVA IMS, EDSA 2026/27. Group 4, second assessment period.
 
-Design choices and their justification are in [`DECISIONS.md`](DECISIONS.md), not here.
+We use a single photograph to identify a plant from a set of 20 species. The species form ten pairs, each from a different genus. This lets us measure how often the model confuses closely related species. We compare a convolutional neural network (CNN) trained from scratch with VGG16 and MobileNetV2, both pre-trained on ImageNet.
 
-## Index
+## Reading the results
 
-Everything in the project, and where to find it. The folder tree is in [Repository structure](#repository-structure).
+We select the training epoch with the lowest validation loss for each model. We then compare the saved models using validation macro-F1, which gives each species equal weight. The epoch with the highest accuracy can differ from the one we save.
+
+For example, after fine-tuning VGG16, validation macro-F1 rose from 0.585 to 0.738. The model confused the two species in a pair less often, yet these mistakes rose from 33.4% to 43.9% of all errors because other errors fell faster. These are validation results from [experiment 3.3](DECISIONS.md), recorded on 13 December.
+
+## Where to start
+
+The [task definition](report/01_task_definition.md) explains the scope of the study. For the image selection and class labels, see the [data guide](data/README.md). The [decision log](DECISIONS.md) records the reasons for our choices and any changes to the experiments.
 
 | Topic | What | Where |
 |---|---|---|
-| **Start here** | Goal, team, dataset, species | [Goal](#goal), [Team](#team), [Dataset](#dataset), [The 20 species](#the-20-species) |
+| **Project** | Team and species | [Team](#team), [Dataset](#dataset), [The 20 species](#the-20-species) |
 | | Set up your computer and Google Colab | [Work environment](#work-environment) |
 | **Planning** | Tasks, calendar and votes | [Roadmap](https://claude.ai/artifact/GZKvb4BC4n3HCWbRpXnCjW) |
-| | Decision log, assumptions, defense questions | [`DECISIONS.md`](DECISIONS.md) |
+| | Decision log, assumptions, defence questions | [`DECISIONS.md`](DECISIONS.md) |
 | **Data** | Subset, photos per species, how to load it | [`data/README.md`](data/README.md) |
 | | List of every image used, with its split | [`data/selection.csv`](data/selection.csv) |
 | | Images, checkpoints, models and logs | [Group Drive folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG) |
@@ -21,37 +27,18 @@ Everything in the project, and where to find it. The folder tree is in [Reposito
 | **Notebooks** | Download the subset from Zenodo | [`00_download_data`](notebooks/00_download_data.ipynb) |
 | | Image exploration of the subset | [`01_exploration`](notebooks/01_exploration.ipynb) |
 | | Metadata exploration of the full dataset | [`01a_metadata_exploration`](notebooks/01a_metadata_exploration.ipynb) |
-| | From-scratch CNNs (phase 2) | [`02_baseline_cnn`](notebooks/02_baseline_cnn.ipynb) |
-| | Own model with regularization (task 3.1) | [`3.1_own_model_r2`](notebooks/3.1_own_model_r2.ipynb) |
-| | Ablation: class CNN vs our CNN, one change at a time | [`3.1b_class_vs_own_ablation_r2`](notebooks/3.1b_class_vs_own_ablation_r2.ipynb) |
-| | Transfer learning: feature extraction, VGG16 with the class head (task 3.2) | [`3.2_feature_extraction_vgg16_r2`](notebooks/3.2_feature_extraction_vgg16_r2.ipynb) |
-| | Transfer learning: feature extraction, VGG16 with a pooled head (task 3.2) | [`3.2b_vgg16_gap_head_r2`](notebooks/3.2b_vgg16_gap_head_r2.ipynb) |
-| | Transfer learning: feature extraction, MobileNetV2 (task 3.2) | [`3.2_feature_extraction_mobilenetv2_r2`](notebooks/3.2_feature_extraction_mobilenetv2_r2.ipynb) |
-| | Noise in the validation scores: bootstrap intervals (D3.13) | [`d3.13_bootstrap_val_r2`](notebooks/d3.13_bootstrap_val_r2.ipynb) |
-| | Transfer learning: fine-tuning (task 3.3, not run yet) | [`3.3_fine_tuning_r3`](notebooks/3.3_fine_tuning_r3.ipynb) |
-| | Efficiency of the candidate models (task 3.5, not run yet) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
-| | Final model and test set, once (tasks 3.6 and 4.7, not run yet) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
+| | CNNs trained from scratch (phase 2) | [`02_baseline_cnn`](notebooks/02_baseline_cnn.ipynb) |
+| | Our CNN with regularisation (task 3.1) | [`3.1_own_model_r2`](notebooks/3.1_own_model_r2.ipynb) |
+| | Changing one feature of the classroom CNN at a time | [`3.1b_class_vs_own_ablation_r2`](notebooks/3.1b_class_vs_own_ablation_r2.ipynb) |
+| | Frozen VGG16 with a dense classifier (task 3.2) | [`3.2_feature_extraction_vgg16_r2`](notebooks/3.2_feature_extraction_vgg16_r2.ipynb) |
+| | Frozen VGG16 with global average pooling (task 3.2) | [`3.2b_vgg16_gap_head_r2`](notebooks/3.2b_vgg16_gap_head_r2.ipynb) |
+| | Frozen MobileNetV2 (task 3.2) | [`3.2_feature_extraction_mobilenetv2_r2`](notebooks/3.2_feature_extraction_mobilenetv2_r2.ipynb) |
+| | Uncertainty in validation scores using bootstrap intervals (D3.13) | [`d3.13_bootstrap_val_r2`](notebooks/d3.13_bootstrap_val_r2.ipynb) |
+| | Fine-tuning the last block of VGG16 (task 3.3) | [`3.3_fine_tuning_r3`](notebooks/3.3_fine_tuning_r3.ipynb) |
+| | Fine-tuning the last block of MobileNetV2 (task 3.3) | [`3.3_fine_tuning_mobilenetv2_r2`](notebooks/3.3_fine_tuning_mobilenetv2_r2.ipynb) |
+| | Efficiency of the candidate models (task 3.5, pending) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
+| | Final model selection and test results (tasks 3.6 and 4.7, pending) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
 | | Template for new experiments | [`training_template`](notebooks/training_template.ipynb) |
-| **Code** | Paths and hyperparameters | [`src/config.py`](src/config.py) |
-| | Colab session setup | [`src/colab.py`](src/colab.py) |
-| | Species selection and image pipeline | [`src/data.py`](src/data.py) |
-| | Architectures | [`src/models.py`](src/models.py) |
-| | Training callbacks | [`src/train.py`](src/train.py) (phase 2 only: [`src/callbacks.py`](src/callbacks.py)) |
-| | Metrics, efficiency measures and the one-time test evaluation | [`src/evaluate.py`](src/evaluate.py) |
-| | Class activation heatmaps (Grad-CAM) | [`src/gradcam.py`](src/gradcam.py) |
-| | Chart style | [`src/plots.py`](src/plots.py) |
-| | Experiment log | [`src/experiments.py`](src/experiments.py) |
-| **Results** | Figures and tables | [`results/figures/`](results/figures), [`results/tables/`](results/tables) |
-| **Report** | Task definition (draft) | [`report/01_task_definition.md`](report/01_task_definition.md) |
-| **Dependencies** | On your computer, on Colab | [`requirements.txt`](requirements.txt), [`requirements-colab.txt`](requirements-colab.txt) |
-
-## Goal
-
-Identify the **species of a plant from a photograph** taken in real-world conditions.
-
-- **Input:** a photograph of a plant (flower, leaf, fruit, bark or whole plant).
-- **Output:** the predicted species, among the 20 chosen species (see [Species](#the-20-species)).
-- **Problem type:** image classification with 20 classes.
 
 ## Team
 
@@ -73,9 +60,9 @@ Five members, identified in this repository by role. Names are only in the submi
 - Download (v2): <https://zenodo.org/records/10419064>
 - Paper: <https://openreview.net/forum?id=eLYinD0TtIt>
 
-The data is **not** stored in the repository. The download instructions are in [`data/README.md`](data/README.md). Each image has its license and author in the metadata, and the dataset must be cited in the report.
+The repository contains the image list. The [data guide](data/README.md) explains how to obtain the photographs. The metadata records the author and licence for each image.
 
-The subset used in this project has 34,378 images of 20 species (4.7 GB), with the photo counts below. Counts per species are in [`data/README.md`](data/README.md), and the metadata exploration is in the [Pl@ntNet-300K Explorer](https://claude.ai/artifact/9nGUrwgrk4SbpkEgSeS6nr).
+Our subset contains 34,378 photographs of 20 species (4.7 GB). We use the validation set to compare models and reserve the test set for the final evaluation.
 
 | Split | Images |
 |---|---|
@@ -104,33 +91,11 @@ Ten pairs of species of the same genus. Each species' `species_id` is in parenth
 
 The same species IDs, in label order (0 to 19), are in `SPECIES` in [`src/config.py`](src/config.py).
 
-## Repository structure
+## Code and results
 
-```text
-plant-identifier_dlnn26/
-├── data/              # selection.csv (in git) and downloaded images (not in git; see data/README.md)
-├── notebooks/         # exploration and training notebooks (Colab)
-├── src/               # shared code
-│   ├── config.py      #   paths (local or on Drive) and hyperparameters
-│   ├── colab.py       #   setup() for a Colab session
-│   ├── data.py        #   selection.csv and tf.data pipeline
-│   ├── models.py      #   architectures
-│   ├── train.py       #   training and callbacks (make_callbacks)
-│   ├── callbacks.py   #   legacy callbacks, phase 2 runs only
-│   ├── evaluate.py    #   metrics, confusion matrix, efficiency, test evaluation (once)
-│   ├── gradcam.py     #   Grad-CAM heatmaps
-│   ├── plots.py       #   chart style
-│   └── experiments.py #   log of every run (experiments.csv)
-├── models/            # trained weights (not in git)
-├── results/
-│   ├── figures/       # plots for the report
-│   └── tables/        # tables for the report
-├── report/            # report (max. 5 pages, Arial 11)
-├── DECISIONS.md       # decision log: choices, reasons, assumptions
-├── requirements.txt   # local dependencies (TensorFlow/Keras, Python 3.12)
-├── requirements-colab.txt # only what Colab is missing
-└── README.md
-```
+The modules in [src](src/) cover [configuration](src/config.py), [Colab setup](src/colab.py), [data loading](src/data.py), [models](src/models.py) and [training](src/train.py). Phase 2 used [a separate set of callbacks](src/callbacks.py).
+
+We [record each run](src/experiments.py) in `experiments.csv` on Drive. The [evaluation code](src/evaluate.py) calculates the metrics and measures inference time. The [Grad-CAM module](src/gradcam.py) and [plotting functions](src/plots.py) support the error analysis. Selected [figures](results/figures/) and [tables](results/tables/) are stored in the repository.
 
 ## Work environment
 
@@ -163,7 +128,7 @@ PowerShell may block activating the environment. If so, run `Set-ExecutionPolicy
 
 ### On Google Colab (training)
 
-The code lives on GitHub, the large files live on Drive, and Colab only runs things.
+Colab loads the code from GitHub and the images from Google Drive.
 
 | What | Where |
 |---|---|
@@ -172,21 +137,19 @@ The code lives on GitHub, the large files live on Drive, and Colab only runs thi
 | Checkpoints, models, logs, figures | Drive: `plantnet_dlnn26/` (`checkpoints/`, `models/`, `logs/`, `results/`) |
 | Images during training | The session's local disk (`/content/plantnet20`), copied from the zip at the start |
 
-The data is already in the Drive folder (`plantnet20_v1.zip` and `selection.csv`). The folder is shared with all 5 members as editors, and its storage counts against the quota of whoever created it.
+The group shares the image archive and the selection file on Drive.
 
-**Once per person**
+### Setting up Drive
 
-1. Open the [group folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG), click its name › *Organise* › *Add shortcut* › "My Drive". The code finds the folder by its ID (`DRIVE_FOLDER_ID` in [`src/config.py`](src/config.py)). Whoever created it does not need a shortcut.
+If another group member owns the [shared folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG), add a shortcut in My Drive. Colab uses the folder ID in [config.py](src/config.py) to locate it.
 
-**For each experiment**
+### Running an experiment
 
-2. Open [`notebooks/training_template.ipynb`](notebooks/training_template.ipynb) in Colab (`File > Open notebook > GitHub`) and save a copy named `notebooks/<task>_<role>.ipynb` (e.g. `notebooks/3.1_own_model_r2.ipynb`; no personal names in the repository) (`File > Save a copy in GitHub`). Each person works only in their own notebooks.
-3. `Runtime > Change runtime type > T4 GPU` and run the cells in order. The first cell mounts Drive, clones or updates the repository and installs [`requirements-colab.txt`](requirements-colab.txt). The second calls `src.colab.setup()`, which checks the GPU, sets the seeds, copies and unzips the data to the local disk (~2–4 min, once per session) and, only if called with `mixed_precision=True`, turns on mixed precision. The phase 3 notebooks call `setup(mixed_precision=False)`.
-4. If the session drops, run the notebook again with the **same** `RUN_NAME`: `BackupAndRestore` resumes from the last epoch. For a new experiment, use a new `RUN_NAME`.
+1. Open the [training template](notebooks/training_template.ipynb) in Colab and save a copy as `notebooks/<task>_<role>.ipynb`. Use a separate notebook for each model.
+2. Select a T4 GPU and run the cells in order. The first cell mounts Drive, updates the repository and installs the [Colab dependencies](requirements-colab.txt). Use the TensorFlow and Keras versions supplied by Colab.
+3. Check the GPU and precision settings printed during setup. The main 224 px comparisons use mixed precision. The experiment in 3.1b uses float32. Colab extracts the photographs to local storage once per session.
+4. Give each new experiment a unique `RUN_NAME`. Reuse a name only to resume an interrupted run from its backup. The log records one row per epoch.
 
-Rules:
+After changing a module in `src/`, push the update to GitHub, run the first cell again and restart the Colab session. Copy the figures and tables selected for the report from Drive to [results](results/).
 
-- **Do not install `tensorflow` or `keras` on Colab** (nor the full `requirements.txt`): use Colab's versions, which already come with GPU support. The versions used are printed at the start of each notebook.
-- Changes to `src/` are made on your computer, then committed and pushed. In Colab, run the first cell again (`git pull`) and then `Runtime > Restart session`.
-- Final figures and tables for the report are moved from `plantnet_dlnn26/results/` on Drive to `results/` in the repository.
-- If the Colab GPU quota runs out: Kaggle Notebooks (~30 h of GPU per week), uploading the same `plantnet20_v1.zip` as a private dataset.
+If Colab has no GPU available, the group can also use Kaggle Notebooks with a private copy of `plantnet20_v1.zip`. The Drive setup and data paths will need to be adapted.

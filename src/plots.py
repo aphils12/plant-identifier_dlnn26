@@ -1,25 +1,12 @@
-"""Shared chart style: NOVA IMS colours with IBCS notation (see DECISIONS.md, "Figure style").
+"""Chart settings based on the NOVA IMS palette and IBCS conventions.
+Training curves use light grey and validation curves use dark grey.
 
-Colours: the "NOVA" colour scheme of the official NOVA IMS slide template
-(TemplateNOVAIMS_2526_v2.pptx, theme1.xml): black, white and five accents.
-Notation: IBCS (International Business Communication Standards), the parts that apply
-to ML charts:
-- UNIFY: data in black / greys; colour only to highlight a message (one NOVA accent).
-  The reference series (here: train) is light grey, the series that matters (validation)
-  is dark.
-- SIMPLIFY: no gridlines, no top/right frame, no legend when a direct label fits.
-- EXPRESS: horizontal bars for categories (species, organs), lines over time (epochs).
-- SAY: the title says what is shown; units go in the axis label.
-
-Usage, once per notebook (after importing matplotlib):
-
-    from src.plots import use_style
-    use_style()
+Source: DECISIONS.md, "Figure style".
 """
 import matplotlib as mpl
 from matplotlib.colors import LinearSegmentedColormap
 
-# --- NOVA IMS ("NOVA" theme of the official template) -------------------------
+# NOVA IMS ("NOVA" theme of the official template)
 NOVA_GREEN = "#0EE071"     # accent1
 NOVA_BLUE = "#3777FF"      # accent2, also the hyperlink colour
 NOVA_MAGENTA = "#FF009C"   # accent3
@@ -28,7 +15,7 @@ NOVA_RED = "#FF4011"       # accent5
 BLACK = "#000000"
 WHITE = "#FFFFFF"
 
-# --- IBCS roles ----------------------------------------------------------------
+# IBCS roles
 DARK = "#262626"           # the series that matters (validation, actual data)
 MID = "#7F7F7F"            # second category
 LIGHT = "#BFBFBF"          # reference series (train), third category
@@ -71,13 +58,13 @@ def use_style():
 
 
 def label_end(ax, x, y, text, color=DARK):
-    """IBCS direct label: writes the series name right after its last point (instead of a legend)."""
+    """Label the last point of a series directly on the chart."""
     ax.annotate(text, xy=(x, y), xytext=(4, 0), textcoords="offset points",
                 va="center", ha="left", color=color, fontsize=9)
 
 
 def label_bars(ax, values, fmt="{:,.0f}", color=DARK):
-    """IBCS data labels at the end of horizontal bars (the x axis can then be hidden)."""
+    """Show the value at the end of each horizontal bar."""
     for i, v in enumerate(values):
         ax.annotate(fmt.format(v), xy=(v, i), xytext=(3, 0), textcoords="offset points",
                     va="center", ha="left", color=color, fontsize=8)

@@ -1,11 +1,5 @@
-"""Paths and hyperparameters shared by the project.
-
-The same names work on a personal computer and on Colab: only what they point to
-changes. On Colab, everything that must survive the end of the session
-(checkpoints, logs, results) goes to the group's Google Drive folder, DRIVE_DIR.
-The data (plantnet20_v1.zip and selection.csv) is also there, generated on
-23/11/2026 by the notebook 00_download_data.ipynb.
-"""
+"""Shared settings for local runs and Colab.
+Mount Drive before importing this module in Colab so it can locate the shared folder."""
 import importlib.util
 import os
 from pathlib import Path
@@ -14,8 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _in_colab():
-    # find_spec("google.colab") raises ModuleNotFoundError, instead of returning None,
-    # when no "google" package is installed at all (a local Python without TensorFlow).
+    # Some local environments lack the parent google package.
     try:
         return importlib.util.find_spec("google.colab") is not None
     except ModuleNotFoundError:
@@ -24,18 +17,17 @@ def _in_colab():
 
 IN_COLAB = _in_colab()
 
-# --- Data (see DECISIONS.md, D1.5) ----------------------------
+# Data (see DECISIONS.md, D1.5)
+# Each consecutive pair belongs to one genus. The list order defines the labels.
 SPECIES = [4, 3, 112, 225, 84, 171, 200, 202, 190, 15, 11, 406, 47, 46, 60, 186, 35, 243, 310, 366]
 TRAIN_CAP = 1000                       # max training photos per species
 ORGANS = ["flower", "leaf", "fruit", "habit", "bark"]
 SPLITS = ["train", "val", "test"]
 
-# --- Paths ------------------------------------------------------------------
+# Paths
 # The group's shared Drive folder:
 # https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG
-# Each member adds a shortcut to it in "My Drive". Colab mounts shortcuts
-# under .shortcut-targets-by-id/<ID>/<name>, so it is found by ID whatever
-# its name. For the folder's owner (no shortcut), the name is used.
+# Resolve Drive shortcuts by folder ID. The owner can use the folder name.
 DRIVE_FOLDER_ID = "1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG"
 DRIVE_FOLDER_NAME = os.environ.get("PLANTNET_DRIVE_NAME", "plantnet_dlnn26")
 DRIVE_ROOT = Path("/content/drive")
@@ -52,8 +44,7 @@ def _find_drive_dir():
     return DRIVE_ROOT / "MyDrive" / DRIVE_FOLDER_NAME
 
 
-# Only reliable after drive.mount(): the notebooks' start-up cell mounts
-# Drive before importing src.config.
+# Mount Drive first so the shared folder is visible.
 DRIVE_DIR = _find_drive_dir()
 
 if IN_COLAB:
@@ -79,10 +70,7 @@ FIGURES_DIR = PERSIST_DIR / "results" / "figures"
 TABLES_DIR = PERSIST_DIR / "results" / "tables"
 EXPERIMENTS_CSV = PERSIST_DIR / "experiments.csv"      # one row per run (src/experiments.py)
 
-# Note (R1 review, 02/12/2026): a second `DRIVE_DIR = Path(".../MyDrive/plantnet_dlnn26")`
-# used to sit here and overrode _find_drive_dir(), which broke setup() for members who
-# reach the folder through a Drive shortcut. It was removed; see DECISIONS.md, "Review of R1".
-
+# Training defaults
 SEED = 42
 IMG_SIZE = 224          # pretrained models (D2.4); from-scratch CNNs set their own size (D3.6)
 BATCH_SIZE = 32
