@@ -621,6 +621,10 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **In the code:** `src/data.py` (`seen_photographer`); `src/evaluate.py` (`final_test_evaluation`); `notebooks/3.6_final_evaluation_r3.ipynb`. Tested on 06/12 with a fake model, no TensorFlow: the files, the subset sizes and the organ counts (4,643 flower and 2,350 leaf) are correct, and the second run is refused.
 - **Status:** open (roadmap vote).
 - **13/12: closed in the roadmap by R2** with the ★ (one guarded function: full test + new photographers, refuses a second run; votes R1, R2). Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
+- **13/12, locked one-shot test evaluation (`3.3_ft_mobilenetv2_mp_r2`, Colab T4, `mixed_float16`, `notebooks/3.6_final_evaluation_r3.ipynb`):**
+  - *All test photos (n = 7,250):* macro-F1 **0.7381**, accuracy **0.7777**, top-5 **0.9703**, sister-species error share **41.32%**, flower **0.8346** (n = 4,643) / leaf **0.6791** (n = 2,350) / fruit **0.6806** (n = 144) / habit **0.6364** (n = 77) / bark **0.5556** (n = 36).
+  - *New photographers only (n = 6,484, excluding 10.6% seen-photographer overlap):* macro-F1 **0.7332** (−0.0049), accuracy **0.7776** (−0.0001), top-5 **0.9690** (−0.0013), sister-species share **40.43%**, flower **0.8353** / leaf **0.6788**.
+  - *Generalization:* zero overfitting to validation (`0.7370` val → `0.7381` test macro-F1; identical `0.7777` top-1 accuracy). Weakest 5 test species match validation's exact 3 genera: *Calendula arvensis* 0.4020, *Petrosedum rupestre* 0.4917, *Cucurbita maxima* 0.4966, *Cucurbita pepo* 0.5622, *Petrosedum sediforme* 0.6413. Marker saved on Drive (`TEST_3.3_ft_mobilenetv2_mp_r2.json`).
 
 ### D3.12 Efficiency measures (task 3.5, R4) (proposal, 06/12)
 - **Proposal:** for every candidate model, in **one notebook, one session, one machine**: parameters (total / trainable), `.keras` file size (MB), **latency with batch 1** (median of 50 passes, ms), and throughput with batch 32 (ms per image). The results are joined with the validation metrics in `results/tables/3.5_efficiency.csv`.
@@ -631,6 +635,15 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **In the code:** `src/evaluate.py` (`file_size_mb`, `latency_ms`); `notebooks/3.5_efficiency_r4.ipynb`.
 - **Status:** open (roadmap vote).
 - **13/12: closed in the roadmap by R2** with the ★ (one notebook and machine: parameters, file size, batch-1 latency, batch-32 throughput; votes R1, R2). The 13/12 finding that `infer_ms` swings 27% on the same model (D3.9) supports it: repeat each latency measurement several times. Can be reopened in the roadmap ("reabrir") if the group decides otherwise; R3, R4 and R5 have not voted.
+- **13/12, complete 3.5 run (Colab Tesla T4, `mixed_float16`, `warmup=15`/`10`, all 7 saved Phase 3 candidates in one session; supersedes the earlier 4-model run):**
+  - `3.1_own_cnn_reference_224_mp_r2`: 1.49 M params, 17.96 MB, **2.09 ms** batch-1, **0.200 ms/img** batch-32, val macro-F1 0.6655 (identical `l2_small`: 17.96 MB, 1.76 ms, 0.208 ms/img, 0.6122).
+  - `3.2_fe_vgg16_mp_r2`: 21.14 M (6.43 M trainable), 136.11 MB, 3.91 ms, 1.419 ms/img, 0.5853.
+  - `3.2_fe_vgg16_gap_mp_r2`: 14.72 M (10.3 k trainable), 59.09 MB, 5.32 ms, 1.421 ms/img, 0.6249.
+  - `3.2_fe_mobilenetv2_mp_v3_r2`: 2.28 M (25.6 k trainable), **9.95 MB**, 7.77 ms, 1.325 ms/img, 0.6644.
+  - `3.3_ft_vgg16_mp_r3`: 21.14 M (13.51 M trainable), 192.75 MB, **4.84 ms** batch-1, 1.455 ms/img batch-32, **0.7381** (top-5 0.9566).
+  - `3.3_ft_mobilenetv2_mp_r2`: **2.28 M** (0.90 M trainable), **16.98 MB**, 7.75 ms batch-1, **1.312 ms/img** batch-32, **0.7370** (top-5 **0.9713**).
+  - *Key finding:* on T4 GPU at batch 1, VGG16 (4.84 ms) is faster than MobileNetV2 (7.75 ms) because MobileNetV2's 53+ depthwise-separable layers incur kernel-launch overhead at batch 1; at batch 32 MobileNetV2 is faster (1.312 vs 1.455 ms/img), and MobileNetV2 is **11.4× smaller on disk** (16.98 MB vs 192.75 MB) with **9.3× fewer parameters** (2.28 M vs 21.14 M). Both are under 8 ms per image on T4.
+  - *Source:* `notebooks/3.5_efficiency_r4.ipynb` outputs (13/12).
 
 ### D3.13 How the final model is chosen when scores are close (task 3.6) (proposal, 06/12)
 - **Proposal:** choose by **validation macro-F1** (D1.4). If the best models are within **0.03** of each other, choose the **cheaper** one (lower batch-1 latency, then smaller file, from D3.12). The group writes its choice in the roadmap before the 3.6 notebook runs.
@@ -656,6 +669,22 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
   - *Reading rule, fixed before the run:* a gap is real if the 95% interval of the paired difference excludes 0. If the photographer intervals are clearly wider, report those. Seed noise is still not covered.
   - *Assumptions [Inferred]:* the bootstrap is standard practice, not class material. The 2,000 draws and seed 42 are conventions.
   - *Decided by:* R2, 13/12. [Inferred: the two noise sources are standard practice, not on the slides.] Recorded by R2 (with Claude), 13/12.
+- **13/12, bootstrap result (`notebooks/3.4_bootstrap_val_r2.ipynb`, renamed from `d3.13_bootstrap_val_r2.ipynb` as part of the 13/12 uniform notebook renumbering below; roadmap task 3.4 hyperparameter tuning was skipped per D3.3):**
+  - *Verification:* all 8 loaded checkpoints matched `experiments.csv` to 4 decimals (`0.0000` gap). `3.1_own_cnn_l2_224_mp_r2` (L2 = 0.001) was skipped because its `.keras` file was missing on Drive. Drive outputs from this run remain under `d3.13_bootstrap_*`.
+  - *Single-model precision (photographer bootstrap, 2,000 draws; virtually identical to photo bootstrap, SE diff ≤ 0.0003):* 95% half-width is ±0.011 to ±0.013 (SE 0.0054–0.0062). Validation-sample noise is therefore well below the 0.03 rule; multi-seed training noise remains unmeasured.
+  - *Final single model (`vgg16_ft` vs `mobilenetv2_ft`):* diff **+0.0012**, 95% CI **−0.011 to +0.013** (`share_A_better = 0.576`). Includes 0 → confirmed tie on validation; under D3.13 **fine-tuned MobileNetV2 (`3.3_ft_mobilenetv2_mp_r2`) wins** (2.28 M vs 21.1 M weights, subject to 3.5 latency/file size and the D3.2/D0.5 vote).
+  - *Other claims confirmed (95% CI excludes 0, 100% of draws):* `mobilenetv2_ft − mobilenetv2` (+0.0726, +0.063 to +0.082), `vgg16_ft − vgg16_flatten` (+0.1528, +0.140 to +0.165), `mobilenetv2_ft − reference` (+0.0714, +0.059 to +0.084), `mobilenetv2 − vgg16_gap` (+0.0395, +0.027 to +0.052), `vgg16_gap − vgg16_flatten` (+0.0396, +0.028 to +0.052), `reference − l2_small` (+0.0533, +0.041 to +0.066). Both ties include 0: `reference − mobilenetv2` (+0.0011, −0.013 to +0.015) and `vgg16_flatten_v3 − vgg16_flatten` (+0.0044, −0.004 to +0.013).
+  - *Exploratory ensembles:* `ens_ft` (`vgg16_ft + mobilenetv2_ft`) reached **0.7688** (0.758–0.779), beating `vgg16_ft` by **+0.0307** (+0.024 to +0.038) and `mobilenetv2_ft` by **+0.0319** (+0.022 to +0.042). `ens_ref_mnv2` reached **0.7228** (+0.057 / +0.058). Per the pre-fixed rule, `ens_ft` qualifies to be proposed to the group before 3.6 (cost: both models' weights/latency + outside class material, D0.5).
+  - *Source:* `notebooks/3.4_bootstrap_val_r2.ipynb` outputs (13/12).
+- **13/12, final model set before test (`3.6_final_evaluation_r3.ipynb`):** `FINAL_RUN = "3.3_ft_mobilenetv2_mp_r2"`.
+  - *Why:* statistically tied with `3.3_ft_vgg16_mp_r3` on validation macro-F1 (`0.7370` vs `0.7381`, bootstrap 95% CI `−0.011 to +0.013`), while winning on mobile-app deployment criteria from `3.5_efficiency_r4.ipynb`: **11.4× smaller file** (`16.98 MB` vs `192.75 MB`), **9.3× fewer parameters** (`2.28 M` vs `21.14 M`), faster batch-32 throughput (`1.312` vs `1.455 ms/img`), higher top-5 accuracy (`0.9713` vs `0.9566`), and smoother validation loss (`0.91 → 0.68`, no oscillations).
+  - *Trade-off noted openly:* VGG16 had lower T4 batch-1 latency (`4.84` vs `7.75 ms`, GPU kernel-launch overhead across MobileNetV2's 53+ depthwise layers; both < 8 ms) and is in the class slides (D0.5), so the report includes 1–2 sentences justifying MobileNetV2 (depthwise-separable convolutions + frozen BatchNorm for the accuracy-vs-efficiency trade-off). Confirm with the group if anyone prefers VGG16 before running Step 2 of `3.6`.
+- **13/12, uniform notebook renumbering (no code or outputs changed; historical entries above and the defence table keep their original names):**
+  - `00_download_data` → `0_download_data`, `01_exploration` → `1_exploration`, `01a_metadata_exploration` → `1a_metadata_exploration`, `02_baseline_cnn` → `2_baseline_cnn`.
+  - `3.1_own_model_r2` → `3.1a_own_model_r2` (pairs with `3.1b_class_vs_own_ablation_r2`).
+  - `3.2_feature_extraction_vgg16_r2` → `3.2a_fe_vgg16_r2`, `3.2b_vgg16_gap_head_r2` → `3.2b_fe_vgg16_gap_r2`, `3.2_feature_extraction_mobilenetv2_r2` → `3.2c_fe_mobilenetv2_r2`.
+  - `3.3_fine_tuning_r3` → `3.3a_ft_vgg16_r3`, `3.3_fine_tuning_mobilenetv2_r2` → `3.3b_ft_mobilenetv2_r2`.
+  - `d3.13_bootstrap_val_r2` → `3.4_bootstrap_val_r2` (before `3.5_efficiency_r4` and `3.6_final_evaluation_r3`).
 
 ### D3.14 Resuming a run after a Colab disconnect (found on 07/12)
 - **What happened:** `3.2_fe_vgg16_r2` was resumed with `BackupAndRestore` at epoch 8. On Drive, the `.keras` file was created on 06/12 at 02:14 (first session) and the CSV log at 20:59 (second session). The log holds only epochs 8–19.
@@ -712,8 +741,12 @@ A review of the phase 3 plan on 06/12 found that only tasks 3.1 and 3.2 had code
 - **Alternatives:** rebuild the model flat, without nesting (changes the saved checkpoints); use only `GRAD_CAM.py` on plain ImageNet VGG16 (shows ImageNet's attention, not our model's).
 - **Assumptions:** the layers after the base form one chain (true for both heads). **Not run yet**: check it on the first VGG16 checkpoint (heatmap on a correct, clearly framed flower should cover the flower) before using it in the report.
 - **Source:** CNN slides 115–124; `GRAD_CAM.py`; D1.5 "Backgrounds" (pots and indoor scenes to check).
-- **In the code:** `src/gradcam.py` (`grad_cam`, `overlay`).
-- **Status:** open (proposal; R2 to confirm when running 4.4).
+- **In the code:** `src/gradcam.py` (`grad_cam`, `overlay`); `notebooks/4_gradcam_r2.ipynb`.
+- **Status:** closed on 13/12 (run on `3.3_ft_mobilenetv2_mp_r2`, validation split only).
+- **13/12, Grad-CAM validation run (`notebooks/4_gradcam_r2.ipynb`, centred pre-softmax logits on post-ReLU `out_relu` 7×7 map, validation only):**
+  - *60 stratified validation images (border-ring share vs 0.490 uniform baseline):* correct **0.118** (n = 30), sister-species errors **0.115** (n = 15), cross-genus errors **0.138** (n = 15); leaf **0.117** (n = 27), flower **0.129** (n = 29), fruit **0.094** (n = 3). Zero NaNs across all images.
+  - *Visual panels:* correct flowers (*Papaver*, *Hypericum*, *Calendula*, *Trifolium*, border 16–32%), indoor *Tradescantia* leaves (border 11–18%, ignoring wooden table and pot), and *Cucurbita* fruits (border 1–9%, ignoring soil and tiles) all lock onto the plant itself. Across all six high-confidence sister errors, both predicted (border 2–31%) and true-class (border 2–32%) heatmaps attend to the same plant organ (e.g. *Petrosedum* leaves, ignoring the blue ceramic pot and marble tabletop), ruling out background shortcuts.
+  - *Implementation note:* `src/gradcam.py` updated to target `out_relu` for MobileNetV2 (post-BN, post-ReLU6) with centred pre-softmax logits (`z_c − mean(z)`), avoiding both post-softmax `p = 1.0` saturation and uncentred negative-logit drift. Report figures (`4_gradcam_report_strip.png` and `4_test_confusion_matrix.png`) saved to `results/figures/`.
 
 ## Review of R1 (Data) · 02/12
 
