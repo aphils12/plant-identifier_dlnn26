@@ -30,6 +30,7 @@ The [task definition](report/01_task_definition.md) explains the scope of the st
 | | CNNs trained from scratch (phase 2) | [`2_baseline_cnn`](notebooks/2_baseline_cnn.ipynb) |
 | | Our CNN with regularisation (task 3.1) | [`3.1a_own_model_r2`](notebooks/3.1a_own_model_r2.ipynb) |
 | | Changing one feature of the classroom CNN at a time | [`3.1b_class_vs_own_ablation_r2`](notebooks/3.1b_class_vs_own_ablation_r2.ipynb) |
+| | The same ablation, depth (`depth5`) and input size (`px180`) | [`3.1b_ablation_depth5_px180_r1`](notebooks/3.1b_ablation_depth5_px180_r1.ipynb) |
 | | Frozen VGG16 with a dense classifier (task 3.2) | [`3.2a_fe_vgg16_r2`](notebooks/3.2a_fe_vgg16_r2.ipynb) |
 | | Frozen VGG16 with global average pooling (task 3.2) | [`3.2b_fe_vgg16_gap_r2`](notebooks/3.2b_fe_vgg16_gap_r2.ipynb) |
 | | Frozen MobileNetV2 (task 3.2) | [`3.2c_fe_mobilenetv2_r2`](notebooks/3.2c_fe_mobilenetv2_r2.ipynb) |
