@@ -2,7 +2,7 @@
 The selected convolution sits inside the base network. We use its feature maps
 and pass the base output through the classifier layers in sequence.
 
-Sources: CNN sl. 115-124; the class script GRAD_CAM.py; roadmap task 4.4.
+Sources: CNN slides 115-124 and the classroom implementation in GRAD_CAM.py.
 """
 import numpy as np
 

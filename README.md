@@ -18,12 +18,10 @@ The [task definition](report/01_task_definition.md) explains the scope of the st
 |---|---|---|
 | **Project** | Team and species | [Team](#team), [Dataset](#dataset), [The 20 species](#the-20-species) |
 | | Set up your computer and Google Colab | [Work environment](#work-environment) |
-| **Planning** | Tasks, calendar and votes | [Roadmap](https://claude.ai/artifact/GZKvb4BC4n3HCWbRpXnCjW) |
-| | Decision log, assumptions, defence questions | [`DECISIONS.md`](DECISIONS.md) |
+| **Planning** | Decision log, assumptions, defence questions | [`DECISIONS.md`](DECISIONS.md) |
 | **Data** | Subset, photos per species, how to load it | [`data/README.md`](data/README.md) |
 | | List of every image used, with its split | [`data/selection.csv`](data/selection.csv) |
 | | Images, checkpoints, models and logs | [Group Drive folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG) |
-| | Interactive metadata exploration | [Pl@ntNet-300K Explorer](https://claude.ai/artifact/9nGUrwgrk4SbpkEgSeS6nr) |
 | **Notebooks** | Download the subset from Zenodo | [`0_download_data`](notebooks/0_download_data.ipynb) |
 | | Image exploration of the subset | [`1_exploration`](notebooks/1_exploration.ipynb) |
 | | Metadata exploration of the full dataset | [`1a_metadata_exploration`](notebooks/1a_metadata_exploration.ipynb) |
