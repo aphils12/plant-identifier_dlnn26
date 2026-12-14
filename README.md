@@ -4,40 +4,44 @@ Deep Learning Neural Networks, NOVA IMS, EDSA 2026/27. Group 4, second assessmen
 
 We use a single photograph to identify a plant from a set of 20 species. The species form ten pairs, each from a different genus. This lets us measure how often the model confuses closely related species. We compare a convolutional neural network (CNN) trained from scratch with VGG16 and MobileNetV2, both pre-trained on ImageNet.
 
-## Reading the results
+## Key results
 
-We select the training epoch with the lowest validation loss for each model. We then compare the saved models using validation macro-F1, which gives each species equal weight. The epoch with the highest accuracy can differ from the one we save.
+We selected **fine-tuned MobileNetV2** for the 20-species task. Its validation macro-F1 was 0.7370, close to fine-tuned VGG16 at 0.7381, with 2.28 million parameters compared with VGG16's 21.14 million.
 
-For example, after fine-tuning VGG16, validation macro-F1 rose from 0.585 to 0.738. The model confused the two species in a pair less often, yet these mistakes rose from 33.4% to 43.9% of all errors because other errors fell faster. These are validation results from [experiment 3.3](DECISIONS.md), recorded on 13 December.
+| Test photos | Macro-F1 | Top-1 accuracy | Top-5 accuracy |
+|---:|---:|---:|---:|
+| 7,250 | 0.7381 | 77.77% | 97.03% |
 
-## Where to start
+[View results and figures](results/README.md) · [Inspect the saved test output](notebooks/3.6_final_evaluation_r3.ipynb) · [Read the report sections](report/README.md)
 
-The [task definition](report/01_task_definition.md) explains the scope of the study. For the image selection and class labels, see the [data guide](data/README.md). The [decision log](DECISIONS.md) records the reasons for our choices and any changes to the experiments.
+## Contents
 
-| Topic | What | Where |
+[Key results](#key-results) · [Workflow](#experimental-workflow) · [Team](#team) · [Dataset](#dataset) · [Species pairs](#the-20-species) · [Code and results](#code-and-results) · [Work environment](#work-environment)
+
+| Goal | Start here | Continue with |
 |---|---|---|
-| **Project** | Team and species | [Team](#team), [Dataset](#dataset), [The 20 species](#the-20-species) |
-| | Set up your computer and Google Colab | [Work environment](#work-environment) |
-| **Planning** | Decision log, assumptions, defence questions | [`DECISIONS.md`](DECISIONS.md) |
-| **Data** | Subset, photos per species, how to load it | [`data/README.md`](data/README.md) |
-| | List of every image used, with its split | [`data/selection.csv`](data/selection.csv) |
-| | Images, checkpoints, models and logs | [Group Drive folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG) |
-| **Notebooks** | Download the subset from Zenodo | [`0_download_data`](notebooks/0_download_data.ipynb) |
-| | Image exploration of the subset | [`1_exploration`](notebooks/1_exploration.ipynb) |
-| | Metadata exploration of the full dataset | [`1a_metadata_exploration`](notebooks/1a_metadata_exploration.ipynb) |
-| | CNNs trained from scratch (phase 2) | [`2_baseline_cnn`](notebooks/2_baseline_cnn.ipynb) |
-| | Our CNN with regularisation (task 3.1) | [`3.1a_own_model_r2`](notebooks/3.1a_own_model_r2.ipynb) |
-| | Changing one feature of the classroom CNN at a time | [`3.1b_class_vs_own_ablation_r2`](notebooks/3.1b_class_vs_own_ablation_r2.ipynb) |
-| | The same ablation, depth (`depth5`) and input size (`px180`) | [`3.1b_ablation_depth5_px180_r1`](notebooks/3.1b_ablation_depth5_px180_r1.ipynb) |
-| | Frozen VGG16 with a dense classifier (task 3.2) | [`3.2a_fe_vgg16_r2`](notebooks/3.2a_fe_vgg16_r2.ipynb) |
-| | Frozen VGG16 with global average pooling (task 3.2) | [`3.2b_fe_vgg16_gap_r2`](notebooks/3.2b_fe_vgg16_gap_r2.ipynb) |
-| | Frozen MobileNetV2 (task 3.2) | [`3.2c_fe_mobilenetv2_r2`](notebooks/3.2c_fe_mobilenetv2_r2.ipynb) |
-| | Fine-tuning the last block of VGG16 (task 3.3) | [`3.3a_ft_vgg16_r3`](notebooks/3.3a_ft_vgg16_r3.ipynb) |
-| | Fine-tuning the last block of MobileNetV2 (task 3.3) | [`3.3b_ft_mobilenetv2_r2`](notebooks/3.3b_ft_mobilenetv2_r2.ipynb) |
-| | Uncertainty in validation scores using bootstrap intervals (D3.13) | [`3.4_bootstrap_val_r2`](notebooks/3.4_bootstrap_val_r2.ipynb) |
-| | Efficiency of the candidate models (task 3.5) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
-| | Final model selection and test results (tasks 3.6 and 4.7) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
-| | Grad-CAM attention & background-shortcut check (task 4.4) | [`4_gradcam_r2`](notebooks/4_gradcam_r2.ipynb) |
+| Understand the question | [Task definition](report/01_task_definition.md) | [Data and metrics](report/02_data_and_evaluation.md) |
+| Follow the experiments | [Notebook index](notebooks/README.md) | [Decision log](DECISIONS.md#contents) |
+| Review the evidence | [Model comparison](results/README.md#validation) | [Error analysis](report/04_error_analysis.md) |
+| Reproduce the workflow | [Environment](#work-environment) and [data guide](data/README.md) | [Execution dependencies](notebooks/README.md#execution-dependencies) |
+
+## Experimental workflow
+
+```mermaid
+flowchart TD
+    A[Select 20 species and inspect the photos] --> B[Train CNNs from scratch]
+    A --> C[Extract features with frozen VGG16 and MobileNetV2]
+    B --> D[Study regularisation and architecture changes]
+    C --> E[Fine-tune the top blocks]
+    C --> F[Compare validation scores and efficiency]
+    D --> F
+    E --> F
+    F --> G[Select MobileNetV2]
+    G --> H[Evaluate once on the test set]
+    G --> I[Inspect Grad-CAM on validation photos]
+```
+
+For each run, we kept the epoch with the lowest validation loss. We compared those checkpoints by validation macro-F1, which gives each species equal weight. The [bootstrap analysis](notebooks/3.4_bootstrap_val_r2.ipynb) estimates uncertainty in validation scores. The [efficiency benchmark](notebooks/3.5_efficiency_r4.ipynb) compares file sizes and inference times on the same GPU.
 
 ## Team
 
@@ -52,6 +56,8 @@ Five members, identified in this repository by role. Names are only in the submi
 | R5 | Report and coordination |
 
 ## Dataset
+
+[Data guide](data/README.md) · [Image manifest](data/selection.csv) · [Group Drive](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG)
 
 **Pl@ntNet-300K** (Garcin et al., NeurIPS 2021 Datasets and Benchmarks): 306,087 photographs of 1,000 species, taken by users of the Pl@ntNet app, with an official train, validation and test split.
 
