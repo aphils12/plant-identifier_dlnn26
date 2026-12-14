@@ -24,21 +24,21 @@ The [task definition](report/01_task_definition.md) explains the scope of the st
 | | List of every image used, with its split | [`data/selection.csv`](data/selection.csv) |
 | | Images, checkpoints, models and logs | [Group Drive folder](https://drive.google.com/drive/folders/1AEL4_KQebMrwBS365X4gTbWgHDHNvXKG) |
 | | Interactive metadata exploration | [Pl@ntNet-300K Explorer](https://claude.ai/artifact/9nGUrwgrk4SbpkEgSeS6nr) |
-| **Notebooks** | Download the subset from Zenodo | [`00_download_data`](notebooks/00_download_data.ipynb) |
-| | Image exploration of the subset | [`01_exploration`](notebooks/01_exploration.ipynb) |
-| | Metadata exploration of the full dataset | [`01a_metadata_exploration`](notebooks/01a_metadata_exploration.ipynb) |
-| | CNNs trained from scratch (phase 2) | [`02_baseline_cnn`](notebooks/02_baseline_cnn.ipynb) |
-| | Our CNN with regularisation (task 3.1) | [`3.1_own_model_r2`](notebooks/3.1_own_model_r2.ipynb) |
+| **Notebooks** | Download the subset from Zenodo | [`0_download_data`](notebooks/0_download_data.ipynb) |
+| | Image exploration of the subset | [`1_exploration`](notebooks/1_exploration.ipynb) |
+| | Metadata exploration of the full dataset | [`1a_metadata_exploration`](notebooks/1a_metadata_exploration.ipynb) |
+| | CNNs trained from scratch (phase 2) | [`2_baseline_cnn`](notebooks/2_baseline_cnn.ipynb) |
+| | Our CNN with regularisation (task 3.1) | [`3.1a_own_model_r2`](notebooks/3.1a_own_model_r2.ipynb) |
 | | Changing one feature of the classroom CNN at a time | [`3.1b_class_vs_own_ablation_r2`](notebooks/3.1b_class_vs_own_ablation_r2.ipynb) |
-| | Frozen VGG16 with a dense classifier (task 3.2) | [`3.2_feature_extraction_vgg16_r2`](notebooks/3.2_feature_extraction_vgg16_r2.ipynb) |
-| | Frozen VGG16 with global average pooling (task 3.2) | [`3.2b_vgg16_gap_head_r2`](notebooks/3.2b_vgg16_gap_head_r2.ipynb) |
-| | Frozen MobileNetV2 (task 3.2) | [`3.2_feature_extraction_mobilenetv2_r2`](notebooks/3.2_feature_extraction_mobilenetv2_r2.ipynb) |
-| | Uncertainty in validation scores using bootstrap intervals (D3.13) | [`d3.13_bootstrap_val_r2`](notebooks/d3.13_bootstrap_val_r2.ipynb) |
-| | Fine-tuning the last block of VGG16 (task 3.3) | [`3.3_fine_tuning_r3`](notebooks/3.3_fine_tuning_r3.ipynb) |
-| | Fine-tuning the last block of MobileNetV2 (task 3.3) | [`3.3_fine_tuning_mobilenetv2_r2`](notebooks/3.3_fine_tuning_mobilenetv2_r2.ipynb) |
-| | Efficiency of the candidate models (task 3.5, pending) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
-| | Final model selection and test results (tasks 3.6 and 4.7, pending) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
-| | Template for new experiments | [`training_template`](notebooks/training_template.ipynb) |
+| | Frozen VGG16 with a dense classifier (task 3.2) | [`3.2a_fe_vgg16_r2`](notebooks/3.2a_fe_vgg16_r2.ipynb) |
+| | Frozen VGG16 with global average pooling (task 3.2) | [`3.2b_fe_vgg16_gap_r2`](notebooks/3.2b_fe_vgg16_gap_r2.ipynb) |
+| | Frozen MobileNetV2 (task 3.2) | [`3.2c_fe_mobilenetv2_r2`](notebooks/3.2c_fe_mobilenetv2_r2.ipynb) |
+| | Fine-tuning the last block of VGG16 (task 3.3) | [`3.3a_ft_vgg16_r3`](notebooks/3.3a_ft_vgg16_r3.ipynb) |
+| | Fine-tuning the last block of MobileNetV2 (task 3.3) | [`3.3b_ft_mobilenetv2_r2`](notebooks/3.3b_ft_mobilenetv2_r2.ipynb) |
+| | Uncertainty in validation scores using bootstrap intervals (D3.13) | [`3.4_bootstrap_val_r2`](notebooks/3.4_bootstrap_val_r2.ipynb) |
+| | Efficiency of the candidate models (task 3.5) | [`3.5_efficiency_r4`](notebooks/3.5_efficiency_r4.ipynb) |
+| | Final model selection and test results (tasks 3.6 and 4.7) | [`3.6_final_evaluation_r3`](notebooks/3.6_final_evaluation_r3.ipynb) |
+| | Grad-CAM attention & background-shortcut check (task 4.4) | [`4_gradcam_r2`](notebooks/4_gradcam_r2.ipynb) |
 
 ## Team
 
@@ -145,7 +145,7 @@ If another group member owns the [shared folder](https://drive.google.com/drive/
 
 ### Running an experiment
 
-1. Open the [training template](notebooks/training_template.ipynb) in Colab and save a copy as `notebooks/<task>_<role>.ipynb`. Use a separate notebook for each model.
+1. Open an existing Phase 3 notebook (e.g. [`3.1a_own_model_r2`](notebooks/3.1a_own_model_r2.ipynb)) in Colab and save a copy as `notebooks/<task>_<role>.ipynb`. Use a separate notebook for each model.
 2. Select a T4 GPU and run the cells in order. The first cell mounts Drive, updates the repository and installs the [Colab dependencies](requirements-colab.txt). Use the TensorFlow and Keras versions supplied by Colab.
 3. Check the GPU and precision settings printed during setup. The main 224 px comparisons use mixed precision. The experiment in 3.1b uses float32. Colab extracts the photographs to local storage once per session.
 4. Give each new experiment a unique `RUN_NAME`. Reuse a name only to resume an interrupted run from its backup. The log records one row per epoch.

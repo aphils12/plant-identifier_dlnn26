@@ -4,7 +4,7 @@ We use [Pl@ntNet-300K, version 2](https://zenodo.org/records/10419064). The data
 
 ## Selecting the photographs
 
-On 23 November 2026 we used [the download notebook](../notebooks/00_download_data.ipynb) to retrieve the folders for our 20 species from the 41.8 GB archive. The group keeps the resulting archive in the shared Google Drive folder `plantnet_dlnn26`.
+On 23 November 2026 we used [the download notebook](../notebooks/0_download_data.ipynb) to retrieve the folders for our 20 species from the 41.8 GB archive. The group keeps the resulting archive in the shared Google Drive folder `plantnet_dlnn26`.
 
 We kept photographs of flowers, leaves, fruit, whole plants (`habit`) and bark. We sampled up to 1,000 training photographs per species using seed 42. We kept all eligible photographs in the original validation and test sets.
 
@@ -56,7 +56,7 @@ plantnet_dlnn26/
 ## Loading the images in Colab
 
 1. Add a shortcut to the shared folder in your Drive (right click > Organise > Add shortcut > My Drive).
-2. Run the first two cells of [the training template](../notebooks/training_template.ipynb). They mount Drive, clone the repository and call `src.colab.setup()` to extract the archive to the Colab session.
+2. Run the first two cells of any Phase 3 notebook (e.g. [`3.1a_own_model_r2`](../notebooks/3.1a_own_model_r2.ipynb)). They mount Drive, clone the repository and call `src.colab.setup()` to extract the archive to the Colab session.
 
 ```python
 from src.data import make_datasets
